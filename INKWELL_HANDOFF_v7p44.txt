@@ -51,12 +51,13 @@ WHAT IS IN 7.44 SO FAR
 4. The build lets a room take shared scripts (@@LIB_NAME@@ in a room).
    Clepsydra gains inkClep.state for Gentle time (marked in its header).
 
+AFTER THE 7.44 RELEASE
+----------------------
+See INKWELL_HANDOFF_v7p45.txt.
+
 NOT DONE YET
 ------------
-- BIG3 (a paragraph, a section or the whole document corrected and
-  rewritten, change by change), CITE1 (citations and Chicago notes at
-  thesis scale), G3c (src/lib/dphil_core.js is written but not wired).
-- Version numbers are still 7.43 until the release.
+- See INKWELL_HANDOFF_v7p45.txt.
 - Tested in Chromium only here; Safari and Firefox not run.
 
 TESTS
