@@ -1,9 +1,9 @@
-Inkwell 7.50 for the Fire tablet (Android)
+Inkwell 7.51 for the Fire tablet (Android)
 ==========================================
 
 WHAT IS HERE
 ------------
-- builds/: the ready-made 7.50 APK, signed with Inkwell's own key, so it installs over the Inkwell already on the tablet and keeps your documents. Download it and follow
+- builds/: the ready-made 7.51 APK, signed with Inkwell's own key, so it installs over the Inkwell already on the tablet and keeps your documents. Download it and follow
   "READ ME FIRST - FIRE TABLET.txt".
 - The build kit: the same files GitHub Actions builds from
   (.github/workflows/build-apk.yml). A push to main builds again
@@ -12,7 +12,7 @@ WHAT IS HERE
 - INKWELL_HANDOFF_v7p*.txt: the notes from each version, newest last.
 - LICENCE.txt: all rights reserved; no licence is granted.
 
-Look for "v7.50" beside the date at the top of Inkwell to know this
+Look for "v7.51" beside the date at the top of Inkwell to know this
 version is running.
 
 THE SIGNING KEY
