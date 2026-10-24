@@ -2,7 +2,7 @@
 <!-- INKWELL v6.52 · XXV·SEPTEMBRIS·MMXXVI — see INKWELL_HANDOFF_v6p52.txt. -->
 <html lang="en">
 <head>
-<!-- BUILD='7.51': read by the desktop launchers to choose the newest page -->
+<!-- BUILD='7.52': read by the desktop launchers to choose the newest page -->
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 7.50: scripts run only from the page itself, its own blobs and workers, and
      the one library host the model runtime comes from; nothing injected from any
@@ -931,9 +931,13 @@ body.sideFolded .foldBtn,body.panelFolded .foldBtn{align-self:center;margin:0}
 #altCard .acNote{font-size:10.5px;color:var(--mut);margin:6px 0 2px;line-height:1.55}
 #altCard .acBusy{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:acspin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes acspin{to{transform:rotate(360deg)}}
-#undoChip{position:fixed;left:18px;bottom:64px;z-index:67;display:none;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;box-shadow:var(--sh-md);cursor:pointer;animation:rise .25s var(--pop)}
+#undoChip{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:67;display:none;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;box-shadow:var(--sh-md);cursor:pointer;animation:rise .25s var(--pop)}
 #undoChip b{color:var(--acc)}
-#undoChip:hover{transform:translateY(-2px)}
+#undoChip:hover{transform:translateX(-50%) translateY(-2px)}
+#toast .tUndo{margin-left:12px;padding:2px 11px;border-radius:999px;border:1px solid #dcc9a0;background:#fff;color:#7a5f22;font:inherit;font-weight:700;cursor:pointer;vertical-align:baseline;box-shadow:0 1px 2px rgba(20,16,10,.08)}
+#toast .tUndo:hover{background:#fbf3df}
+[data-theme=dark] #toast .tUndo{border-color:#3a4a5c;background:#243040;color:#e8c77a;box-shadow:none}
+[data-theme=dark] #toast .tUndo:hover{background:#2c3a4c}
 /* alternatives live in the suggestions panel, beside the fixes; never over the page */
 .altHead{display:flex;align-items:center;gap:8px;padding:4px 2px 9px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);font-weight:700}
 .altHead .lkbtn{margin-left:auto}
@@ -1973,7 +1977,7 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
 </div>
 <div id="sticky-pins"></div>
 <div id="hovFix"></div>
-<div id="undoChip" onclick="undo();this.style.display='none'">✔ Applied; <b>Undo</b></div>
+<div id="undoChip" onclick="undo();this.style.display='none'">Applied ✔ · <b>Undo</b></div>
 <div id="tipCard"><div class="tipHead" id="tipGrab"><div class="lbl">💡 TIP</div><button class="tipMini" onclick="toggleTipMin(event)" title="Fold the tip away">▁</button></div>
  <div id="tipBody"><div id="tipTxt"></div>
  <div class="row"><button class="lkbtn" onclick="nextTip()">Next ▸</button><button class="lkbtn" onclick="hideTips()">Hide tips</button></div></div></div>
@@ -2625,8 +2629,13 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
    sentence; and a term the writer uses three times or more.
    Pure functions; shared by the app and its test harness. */
 (function (root) {
-  const LEVEL_COST = { 10: 0, 20: 0.04, 35: 0.08, 40: 0.12, 50: 0.2, 55: 0.26, 60: 0.38, 70: 0.7 };
-  const lc = lv => { for (const k of [10, 20, 35, 40, 50, 55, 60, 70]) if (lv <= k) return LEVEL_COST[k]; return 0.9; };
+  /* 7.52: the cost of a candidate's rarity, by its SCOWL level. Measured on
+     the Write & Improve halves: with the earlier, flatter costs (0 to 0.7)
+     a common word one slip away stood too close to a rare one at the
+     same distance ("through" and "throng", "going" and "gringo",
+     "knees" and "kines"), so no fix was offered. */
+  const LEVEL_COST = { 10: 0, 20: 0.08, 35: 0.25, 40: 0.35, 50: 0.6, 55: 0.7, 60: 0.85, 70: 1.0 };
+  const lc = lv => { for (const k of [10, 20, 35, 40, 50, 55, 60, 70]) if (lv <= k) return LEVEL_COST[k]; return 1.2; };
   const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
   const POS = {}; ROWS.forEach((r, y) => [...r].forEach((c, x) => { POS[c] = [x + y * 0.5, y]; }));
   const near = (a, b) => { const p = POS[a], q = POS[b]; return p && q && Math.abs(p[0] - q[0]) <= 1.01 && Math.abs(p[1] - q[1]) <= 1; };
@@ -2641,6 +2650,11 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
   /* the particles of Arabic names ("Muhammad ibn Tarhan"); "al-" names are
      names */
   const NAME_PART = new Set('ibn bin bint abu abd abdul al el ul ud'.split(' '));
+  /* 7.52: the small words of other languages inside names and phrases
+     ("Ca los Cans", "Tignes les Boisses", "los Picarones") */
+  const FOREIGN_SMALL = new Set('los las les des der das del della delle degli dei du aux gli nel dal dalla sur chez vom zum zur und och og och ved af'.split(' '));
+  /* 7.52: loanwords written without their accents ("cafes", "cliche", "jalapeno") */
+  const UNACCENTED = new Set('cafe cafes cliche cliches cliched facade facades fiance fiancee fiances fiancees decor matinee matinees puree pureed saute sauteed touche attache attaches communique communiques protege protegee proteges risque soiree soirees entree entrees melee melees blase passe emigre emigres creme crepe crepes flambe frappe canape canapes applique eclair eclairs consomme habitue habitues naivete negligee precis deja jalapeno jalapenos pinata pinatas senor senora senorita manana doppelganger uber kung eg ie'.split(' '));
   /* 7.47: bases whose plural or past is irregular: "childs" and "teached"
      stay marked though "child" and "teach" are words */
   const IRREG = new Set('child woman foot tooth mouse goose criterion phenomenon teach catch bring think write speak break choose drive begin build drink fight forget forgive freeze sleep steal sweep swing swear throw understand stand spend send lend shake shine shoot sling sting stink strike strive swim wake ride arise bleed breed cling creep dwell flee fling grind kneel leave light mislead seek sell shrink slide speed split spread spring stride swell tear thrust tread upset weep wind withdraw undertake overtake mistake forbid forsake'.split(' '));
@@ -2675,6 +2689,7 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
   }
   function known(D, w) {
     if (level(D, w) >= 0) return true;
+    if (UNACCENTED.has(w.toLowerCase())) return true;
     const m = /^(.+?)(?:'s|’s|s'|’)$/.exec(w); if (m && level(D, m[1]) >= 0) return true;
     const lw = w.toLowerCase();
     if (w.indexOf('-') > 0) {
@@ -2726,7 +2741,7 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
   const STOPW = new Set('again until which there their where about above after along among around before behind below beside between beyond during except inside outside since through toward towards under unless while within without whose other these those'.split(' '));
   const INFL = [['es', ''], ['s', ''], ['ies', 'y'], ['ied', 'y'], ['ed', ''], ['d', ''], ['ing', ''], ['ing', 'e'],
     ['ion', ''], ['ion', 'e'], ['ions', ''], ['ions', 'e'], ['ity', ''], ['ities', ''], ['ist', ''], ['ist', 'e'], ['ists', ''], ['ists', 'e'],
-    ['ism', 'e'], ['isms', 'e'], ['ly', ''], ['able', 'e']];
+    ['ism', 'e'], ['isms', 'e'], ['ly', ''], ['able', 'e'], ['er', ''], ['ers', ''], ['er', 'e'], ['ers', 'e']];   /* 7.52: funders, coders, makers */
   const plainBase = (D, b) => b.length >= 5 && !!D.lower.get(b) && D.lower.get(b).plain;
   function inflected(D, w) {
     if (!/^[a-z]{6,}$/.test(w)) return false;
@@ -2735,7 +2750,9 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
       const cut = w.slice(0, w.length - suf.length), b = cut + add;
       /* the British doubled consonant: "focussed", "travelled" */
       const dbl = /(ed|ing|es)$/.test(suf) && !add && /([lst])\1$/.test(cut) && plainBase(D, cut.slice(0, -1)) ? cut.slice(0, -1) : '';
-      const base = plainBase(D, b) ? b : dbl;
+      /* 7.52: -er and -ers from a common verb of four letters ("funders", "coders", "makers") */
+      const erBase = /^ers?$/.test(suf) && b.length >= 4 && D.lower.get(b) && D.lower.get(b).plain && D.lower.get(b).lv <= 35;
+      const base = (plainBase(D, b) || erBase) ? b : dbl;
       if (!base || IRREG.has(base) || STOPW.has(base)) continue;
       /* -ion after a verb's own ending only ("enaction", "intubation"; not
          "guestion"), and a dropped e only after a common or -ate base (not
@@ -2784,15 +2801,26 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
   function edits1(w) {
     const out = [];
     for (let i = 0; i <= w.length; i++) {
-      const L = w.slice(0, i), R = w.slice(i);
-      if (R) out.push([L + R.slice(1), R[0] === L.slice(-1) || R[0] === R[1] ? 0.45 : 0.95]); // the writer added a letter (a doubled one is likelier)
+      const L = w.slice(0, i), R = w.slice(i), p0 = i === 0 ? 0.2 : 0; // 7.52: a slip at the first letter is rarer ("nopal" is not "opal", "susage" is not "usage")
+      if (R) out.push([L + R.slice(1), R[0] === L.slice(-1) || R[0] === R[1] ? 0.45 : 0.95 + p0]); // the writer added a letter (a doubled one is likelier)
       if (R.length > 1 && R[0] !== R[1]) out.push([L + R[1] + R[0] + R.slice(2), 0.6]); // two letters swapped
       for (const c of ABC) {
-        if (R && c !== R[0]) out.push([L + c + R.slice(1), near(c, R[0]) ? 0.75 : (VOW.has(c) && VOW.has(R[0]) ? 0.8 : 1)]); // a letter changed
-        out.push([L + c + R, c === L.slice(-1) || c === R[0] ? 0.5 : 0.95]); // the writer left a letter out (often a doubled one)
+        if (R && c !== R[0]) out.push([L + c + R.slice(1), (near(c, R[0]) ? 0.9 : (VOW.has(c) && VOW.has(R[0]) ? 0.8 : 1)) + p0]); // a letter changed (7.52: a neighbouring key was 0.75, and beat a letter left out: "healty" went to "health", not "healthy")
+        out.push([L + c + R, c === L.slice(-1) || c === R[0] ? 0.5 : 0.95 + p0]); // the writer left a letter out (often a doubled one)
       }
     }
     return out;
+  }
+  /* 7.52: two known words run together ("callsign", "wheelset", "crewmembers"): a term, not a slip two letters from a common word */
+  function compound(D, w) {
+    for (let i = 3; i <= w.length - 3; i++) { const a = D.lower.get(w.slice(0, i)), b = w.slice(i), eb = D.lower.get(b);
+      if (a && a.plain && a.lv <= 50 && ((eb && eb.plain && eb.lv <= 50) || inflected(D, b))) return true; }
+    return false;
+  }
+  function splitTwo(D, w) {
+    const okPart = x => { const e = D.lower.get(x); return (e && e.plain && e.lv <= 35) || inflected(D, x); };
+    for (let i = 5; i <= w.length - 5; i++) { const a = w.slice(0, i), b = w.slice(i); if (okPart(a) && okPart(b) && !FORM_PRE.includes(a)) return a + ' ' + b; }
+    return null;
   }
   function suggest(D, word, max, names) {
     /* the same word is looked up once per session */
@@ -2848,15 +2876,22 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
        ("al-madīna al-fāḍila"), or one of a run of unknown words, is
        another language ("Il buio e il miele", "substantia individua") */
     const FOREIGN = /[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/;
-    const hold = [];
+    const hold = [], cheap = new Set();
     while ((m = re.exec(text))) {
       let w = m[0].replace(/['’]+$/, ''); const s = m.index, e = s + w.length;
       if (w.length < 2 || ignore.has(w.toLowerCase())) continue;
+      if (/^i['’](?:m|ve|ll|d)$/i.test(w)) continue;   /* 7.52: "i'm" is the page's capital rule, not a spelling */
+      if (/(?:^|\s)[A-Z]\.\s$/.test(text.slice(Math.max(0, s - 3), s))) continue;   /* 7.52: a species after its genus's initial ("P. malariae", "E. coli") */
       /* 7.47: speech written as spoken ("buildin’", "preparin’"), the
          plural of capitals ("MRIs"), the parts of Arabic names */
       if (m[0].length > w.length && /in$/.test(w)) continue;
       if (/^[A-Z]{2,}s$/.test(w)) continue;
-      if (NAME_PART.has(w.toLowerCase()) || /^(?:al|el|ul|an|ad|as|at|ar)-/i.test(w)) continue;
+      /* 7.52: a prefix standing apart from its word ("pre - intermediate", "pre historic") */
+      if (PREFIX.has(w.toLowerCase()) && /^\s*(?:-\s*)?[A-Za-z]/.test(text.slice(e, e + 4))) continue;
+      /* 7.52: a term glossed in brackets ("a manica (a heavy linen wrapping)"), or defined by its sentence ("The falx was a curved blade") */
+      if (/^\s*\(\s*(?:a|an|the|or|i\.e\.|that is|also|see)\b/i.test(text.slice(e, e + 14))) continue;
+      if (/(?:^|[.!?]\s+)(?:The|A|An)\s+$/.test(text.slice(Math.max(0, s - 6), s)) && /^\s+(?:is|was|are|were)\s+(?:a|an|the)\b/.test(text.slice(e, e + 10))) continue;
+      if (NAME_PART.has(w.toLowerCase()) || FOREIGN_SMALL.has(w.toLowerCase()) || /^(?:al|el|ul|an|ad|as|at|ar)-/i.test(w)) continue;
       /* 7.47: a capital changed in a quotation ("[c]riteria", "[b]lindness")
          is read with its bracketed letter; a word the writer introduces
          ("the local name berdi", "called asuras"), one alone in quotation
@@ -2899,16 +2934,31 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
         if (/['’]s$/.test(w) || (uses.get(w.toLowerCase()) || 0) >= 2) continue;
         if (/^['’]s\b/.test(text.slice(e, e + 3)) || /^\s+[A-Z][a-z]/.test(after) || /^\s*(?:et al|and [A-Z][\w'’-]+\s*\(|\(\s*\[?\d|\[\d|,?\s*\(\d{4})/.test(after)) continue;
       }
+      /* 7.52: two words run together ("empiricalevidence", "risksreproducing"): the split is the fix */
+      if (w.length >= 12 && /^[a-z]+$/.test(w)) { const sp = splitTwo(D, w); if (sp) { out.push({ start: s, end: e, orig: w, fix: sp, alts: [sp], why: 'Spelling', cat: 'g', spell: true }); continue; } }
       const sug = suggest(D, w, 5);
       /* a capital at the start of a sentence may be a name the dictionary
          lacks ("Fincher"): a fix only for one cheap slip to a common word */
       const capStart = /^[A-Z]/.test(w);
-      const o = { start: s, end: e, orig: w, fix: null, alts: sug.map(x => matchCase(w, x.word)), why: 'Spelling', cat: 'g', spell: true };
+      const o = { start: s, end: e, orig: w, fix: null, alts: sug.filter(x => x.score <= sug[0].score + 0.9).map(x => matchCase(w, x.word)), why: 'Spelling', cat: 'g', spell: true };
       /* the first suggestion is offered as the fix only when it stands clear of the second */
-      const short = w.length <= 3, mx = short ? 0.6 : (opt.maxScore ?? 1.35), mg = short ? 0.3 : (opt.margin ?? 0.12);
-      const ok0 = sug.length && sug[0].score <= mx && (sug.length < 2 || sug[1].score - sug[0].score >= mg);
-      const capOk = !capStart || (sug.length && sug[0].score <= 0.8 && (D.lower.get(sug[0].word.toLowerCase()) || { lv: 99 }).lv <= 35);
-      if (ok0 && capOk) o.fix = matchCase(w, sug[0].word);
+      const short = w.length <= 3, mx = short ? 0.6 : w.length === 4 ? Math.min(1.0, opt.maxScore ?? 1.35) : (opt.maxScore ?? 1.35), mg = short ? 0.3 : (opt.margin ?? 0.12);
+      const ok0 = sug.length && sug[0].score <= mx && (sug.length < 2 || sug[1].score - sug[0].score >= mg - 1e-9) &&
+        ((D.lower.get(sug[0].word.toLowerCase()) || { lv: 99 }).lv <= 35 || sug[0].score <= 1.1); /* 7.52: a rare word only for one cheap slip */
+      /* 7.52: a long word two slips from a common word, with nothing else
+         near ("lenguaje", "nesesary", "prfesional", "atencion"): the
+         fix is offered when the candidate is common, of much the same
+         length, and stands clear of the next */
+      /* a learned term by its Greek or Latin ending ("analepsis", "anamnesis") is never two slips from a common word */
+      const learned = /(?:sis|osis|itis|ism|ology|logy|graphy|metry|nomy|pathy|phobia|philia|mania|genesis|lepsis|tropic|phoric|morphic|lexia|oid|ase|ene|ol|ide)$/.test(w.toLowerCase()) && w.length >= 8;
+      const lone = !ok0 && !capStart && !learned && w.length >= 7 && sug.length && sug[0].score <= 2.0 && Math.abs(sug[0].word.length - w.length) <= 2 &&
+        (D.lower.get(sug[0].word.toLowerCase()) || { lv: 99 }).lv <= 10 && (sug.length < 2 || sug[1].score - sug[0].score >= 0.2 - 1e-9) && !compound(D, w.toLowerCase());
+      const capOk = !capStart || (sug.length && sug[0].score <= 0.8 && w.length >= 5 && (D.lower.get(sug[0].word.toLowerCase()) || { lv: 99 }).lv <= 35); /* 7.52: four letters at a sentence's start are a name ("Maon") */
+      if ((ok0 || lone) && capOk) o.fix = matchCase(w, sug[0].word);
+      /* 7.52: a word of four letters or more, one cheap slip from a common
+         word, is likelier a slip than a word of another language (the run
+         rule below) */
+      if (o.fix && sug[0].score <= 1.0 && w.length >= 4) cheap.add(o);
       /* 7.47: a fix that only swaps a last letter of -s, -d, -r is a guess at
          a form, not a spelling ("brainwasher" to "brainwashed"): marked,
          with no fix */
@@ -2917,20 +2967,27 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
          ("Kraemer discusses"); a term the writer uses three times or more
          with no clear fix is theirs ("gaslighting") */
       const nearPlain = sug.some(x => x.score < 1.2 && x.word === x.word.toLowerCase());
-      if (!o.fix && ((capStart && !nearPlain) || (uses.get(w.toLowerCase()) || 0) >= 3)) continue;
+      /* 7.52: a term used twice with no fix to offer is the writer's (was three times): 112 such notes on 40 published articles */
+      if (!o.fix && ((capStart && !nearPlain) || (uses.get(w.toLowerCase()) || 0) >= 2)) continue;
       hold.push(o);
     }
     /* 7.47: three unknown words or more with at most one short word between
        each, or two inside brackets or quotation marks, are a phrase of
        another language: none is marked. (Two side by side are left marked:
        learners often slip twice running, "mor convient".) */
+    /* 7.52: measured on the Write & Improve tuning half, the run swallowed
+       "the ablity of travalling has easened": three slips in a row. A run
+       in which two words or more are each one cheap slip from a common
+       word is a run of slips, and every word in it stays marked; "il buio
+       e il miele" has one such word at most, and stays a phrase. */
     const run = new Set();
     for (let i = 0; i < hold.length;) {
       let j = i;
       while (j + 1 < hold.length && /^\s+(?:[A-Za-z]{1,3}\s+)?$/.test(text.slice(hold[j].end, hold[j + 1].start))) j++;
       const n = j - i + 1;
       const quoted = n >= 2 && /[(\[“"«]\s*(?:[A-Za-z]{1,3}\s+)?$/.test(text.slice(Math.max(0, hold[i].start - 6), hold[i].start)) && /^\s*(?:\s[A-Za-z]{1,3})?[)\]”"»]/.test(text.slice(hold[j].end, hold[j].end + 6));
-      if (n >= 3 || quoted) for (let k = i; k <= j; k++) run.add(k);
+      const slips = hold.slice(i, j + 1).filter(o => cheap.has(o)).length;
+      if ((n >= 3 || quoted) && slips < 2) for (let k = i; k <= j; k++) run.add(k);
       i = j + 1;
     }
     hold.forEach((o, i) => { if (!run.has(i)) out.push(o); });
@@ -2963,7 +3020,79 @@ body[data-motion=minimal] .itCard button,body[data-motion=minimal] .itCard butto
     }
     if (D.memo) D.memo.clear();
   }
-  const api = { load, known, suggest, check, level, addWords, dropWord };
+  /* 7.52: the lesson of a spelling fix is the word itself: for the classic
+     words a line to remember them by, for the rest the tricky part, read
+     off the slip (a letter missing, an extra one, a doubled one, two
+     swapped, a vowel for another). [rule, example] or null. */
+  const MNEMO = {
+    necessary: 'Necessary: one c, two s, as a shirt has one collar and two sleeves.', necessarily: 'Necessarily: one c, two s, as in necessary.',
+    separate: 'Separate: there is “a rat” in sep-a-rat-e.', separately: 'Separately: there is “a rat” in sep-a-rat-ely.',
+    definitely: 'Definitely has “finite” inside it, and no a.', definite: 'Definite has “finite” inside it, and no a.',
+    receive: 'i before e, except after c: receive.', received: 'i before e, except after c: received.', receiving: 'i before e, except after c: receiving.', receipt: 'i before e, except after c: receipt.',
+    deceive: 'i before e, except after c: deceive.', perceive: 'i before e, except after c: perceive.', conceive: 'i before e, except after c: conceive.', ceiling: 'i before e, except after c: ceiling.',
+    believe: 'i before e: believe, with “a lie” inside it.', believed: 'i before e: believed, with “a lie” inside it.', achieve: 'i before e: achieve.', achieved: 'i before e: achieved.', achievement: 'i before e: achievement.',
+    friend: 'i before e: friend, a friend to the end.', friends: 'i before e: friends, friends to the end.', piece: 'i before e: a piece of pie.', field: 'i before e: field.', niece: 'i before e: niece.', chief: 'i before e: chief.', brief: 'i before e: brief.', relief: 'i before e: relief.',
+    weird: 'Weird is weird: e before i.', seize: 'Seize breaks the rule: e before i.', foreign: 'Foreign breaks the rule: e before i.', height: 'Height: e before i, as in “eight”.', weight: 'Weight: e before i, as in “eight”.', neighbour: 'Neighbour: e before i, as in “weigh”.', neighbor: 'Neighbor: e before i, as in “weigh”.', their: 'Their: e before i, the one that owns.', leisure: 'Leisure: e before i.',
+    accommodate: 'Accommodate has room for two c and two m.', accommodation: 'Accommodation has room for two c and two m.',
+    occurred: 'Occurred doubles the r: oc-cur-red.', occurring: 'Occurring doubles the r: oc-cur-ring.', occurrence: 'Occurrence: two c, two r, then -ence.', occur: 'Occur: two c, one r.',
+    embarrass: 'Embarrass: two r, two s.', embarrassed: 'Embarrassed: two r, two s.', embarrassing: 'Embarrassing: two r, two s.', embarrassment: 'Embarrassment: two r, two s.',
+    rhythm: 'Rhythm helps your two hips move: r-h-y-t-h-m.', beginning: 'Beginning doubles the n: begin-ning.',
+    government: 'Govern-ment keeps the n of govern.', environment: 'Environ-ment keeps the n of environ.', environmental: 'Environ-mental keeps the n of environ.',
+    independent: 'Independent ends in -ent.', independence: 'Independence ends in -ence.', argument: 'Argument drops the e of argue.', truly: 'Truly drops the e of true.', until: 'Until has one l; “till” has two.',
+    'a lot': '“A lot” is two words, like “a little”.', which: 'Which: w-h-i-c-h, with no t.', tomorrow: 'Tomorrow: one m, two r.', because: 'Because: big elephants can always understand small elephants.',
+    beautiful: 'Beautiful: b-e-a-u, then -tiful.', business: 'Busi-ness: the bus, then the i.', calendar: 'Calendar ends in -ar.', grammar: 'Grammar ends in -ar: gram-mar.',
+    privilege: 'Privilege: no d, and -ege at the end.', maintenance: 'Maintenance: main-ten-ance.', conscious: 'Con-sci-ous keeps the sc of science.', conscience: 'Con-science: the science of right and wrong.',
+    knowledge: 'Know-ledge keeps the d of know.', library: 'Li-brar-y: two r.', february: 'Feb-ru-ary: the r of “brr”.', wednesday: 'Wed-nes-day.', restaurant: 'Rest-au-rant.', people: 'Pe-o-ple: the o before the p.',
+    professional: 'Professional: one f, two s.', professor: 'Professor: one f, two s.', recommend: 'Recommend: one c, two m, as in re-commend.', recommended: 'Recommended: one c, two m, as in re-commend.',
+    committee: 'Committee: two m, two t, two e.', success: 'Success: two c, two s.', successful: 'Successful: two c, two s, one l.', address: 'Address: two d, two s.', possession: 'Possession: four s, two by two.',
+    language: 'Language: l-a-n-g-u-a-g-e, the u after the g.', writing: 'Writing has one t; written has two.', written: 'Written has two t; writing has one.', college: 'College ends in -ege.', immediately: 'Immediately: two m.',
+    different: 'Different: two f, then -ent.', difference: 'Difference: two f, then -ence.', interesting: 'In-ter-est-ing.', interested: 'In-ter-est-ed.', experience: 'Experience ends in -ence.', existence: 'Existence ends in -ence.',
+    through: 'Through ends in -ough: th-r-ough.', thought: 'Thought: th-ough-t.', enough: 'Enough ends in -ough.', although: 'Although: al-, then though.',
+    excellent: 'Excellent: two l, then -ent.', sincerely: 'Sincerely keeps the e of sincere.', completely: 'Completely keeps the e of complete.', finally: 'Finally: final, then -ly: two l.', really: 'Really: real, then -ly: two l.', usually: 'Usually: usual, then -ly: two l.',
+    basically: 'Basically: basic, then -ally.', publicly: 'Publicly: public, then -ly, with no al.', accidentally: 'Accidentally: accidental, then -ly.',
+    opportunity: 'Opportunity: two p.', opportunities: 'Opportunities: two p.', disappear: 'Disappear: one s, two p.', disappoint: 'Disappoint: one s, two p.', disappointed: 'Disappointed: one s, two p.',
+    misspell: 'Misspell: mis-, then spell: two s.', noticeable: 'Noticeable keeps the e of notice.', changeable: 'Changeable keeps the e of change.', manageable: 'Manageable keeps the e of manage.',
+    forty: 'Forty has no u, though four does.', ninth: 'Ninth drops the e of nine.', twelfth: 'Twelfth keeps the f of twelve.', acquire: 'Acquire: ac-, then quire.', apparent: 'Apparent: two p, then -ent.',
+    category: 'Category: cat-e-gory, with an e.', cemetery: 'Cemetery: three e, no a.', colleague: 'Colleague: two l, then -eague.', column: 'Column ends in a silent n.', convenient: 'Convenient: con-ven-ient.',
+    describe: 'Describe: de-, not di-.', description: 'Description: de-, not di-.', desperate: 'Desperate: des-per-ate, with an e.', develop: 'Develop has no e at the end.', development: 'Develop-ment: no e before -ment.',
+    exaggerate: 'Exaggerate: two g.', familiar: 'Familiar ends in -iar.', similar: 'Similar ends in -ar.', guarantee: 'Guarantee: gua-, then -rantee.', harass: 'Harass: one r, two s.', hierarchy: 'Hierarchy: hier-, as in “hi, er”.',
+    humorous: 'Humorous drops the u of humour.', hypocrisy: 'Hypocrisy ends in -isy.', liaison: 'Liaison: two i, one on each side of the a.', millennium: 'Millennium: two l, two n.', minuscule: 'Minuscule has “minus” in it, not “mini”.',
+    parallel: 'Parallel: the two l in the middle run parallel.', pastime: 'Pastime: one s, one t.', perseverance: 'Perseverance: per-sever-ance.', pronunciation: 'Pronunciation: pro-nun-, not pro-noun-.', questionnaire: 'Questionnaire: two n.',
+    relevant: 'Relevant ends in -ant.', secretary: 'Secretary: a secretary keeps a secret.', strength: 'Strength keeps the g of strong.', length: 'Length keeps the g of long.', supersede: 'Supersede: the one -sede word in English.',
+    surprise: 'Surprise: sur-, then prise; the first r stays.', threshold: 'Threshold: one h in the middle.', vacuum: 'Vacuum: one c, two u.', precede: 'Precede ends in -cede.', proceed: 'Proceed ends in -ceed.', exceed: 'Exceed ends in -ceed.', succeed: 'Succeed ends in -ceed, one of three.',
+    occasion: 'Occasion: two c, one s.', occasionally: 'Occasionally: two c, one s, two l.', referred: 'Referred doubles the r: re-fer-red.', preferred: 'Preferred doubles the r: pre-fer-red.', benefited: 'Benefited: one t.',
+    travelling: 'Travelling: two l in British spelling, one in American.', travelled: 'Travelled: two l in British spelling, one in American.', university: 'Uni-ver-sity: one universe.', attention: 'Attention: two t, then -tion.',
+    children: 'Children: child, then -ren.', anxious: 'Anxious: anx-, then -ious.', ability: 'Ability: a-bil-ity, one b.', probably: 'Probably: prob-ab-ly.', coming: 'Coming has one m: come, drop the e.', nowadays: 'Nowadays: now-a-days, one word.',
+  };
+  function lesson(orig, fix) {
+    const o = String(orig || '').trim(), f = String(fix || '').trim();
+    if (!o || !f) return null;
+    const ol = o.toLowerCase(), fl = f.toLowerCase();
+    if (ol === fl) return null;
+    const ex = o + ' → ' + f, q = x => '“' + x + '”';
+    const mn = MNEMO[fl] || MNEMO[fl.replace(/^(.{4,}?)(?:s|es|ed|d|ing|ly)$/, '$1')];
+    if (mn) return [mn, ex];
+    let i = 0; while (i < ol.length && i < fl.length && ol[i] === fl[i]) i++;
+    let j = 0; while (j < ol.length - i && j < fl.length - i && ol[ol.length - 1 - j] === fl[fl.length - 1 - j]) j++;
+    const om = ol.slice(i, ol.length - j), fm = fl.slice(i, fl.length - j);
+    let rule;
+    if (/\s/.test(fm) && !om.replace(/\s/g, '')) rule = 'Two words, not one: ' + f + '.';
+    else if (om === '' && fm.length === 1 && (fl[i - 1] === fm || fl[i + 1] === fm)) rule = 'Double ' + q(fm) + ': ' + f + '.';
+    else if (fm === '' && om.length === 1 && (ol[i - 1] === om || ol[i + 1] === om)) rule = 'One ' + q(om) + ', not two: ' + f + '.';
+    else if (om === '') rule = (fm.length === 1 ? 'The ' + q(fm) + ' was missing: ' : 'The letters ' + q(fm) + ' were missing: ') + f + '.';
+    else if (fm === '') rule = (om.length === 1 ? 'An extra ' + q(om) : 'The extra letters ' + q(om)) + ': ' + f + ', not ' + ol + '.';
+    else if (fm === om + om || (om.length === 1 && fm === om + om)) rule = 'Double ' + q(om) + ': ' + f + '.';
+    else if (om === fm + fm || (fm.length === 1 && om === fm + fm)) rule = 'One ' + q(fm) + ', not two: ' + f + '.';
+    else if (om.length === 2 && fm.length === 2 && om[0] === fm[1] && om[1] === fm[0]) {
+      if (fm === 'ie') rule = 'i before e: ' + f + '.';
+      else if (fm === 'ei') rule = /cei/.test(fl) ? 'i before e, except after c: ' + f + '.' : f.charAt(0).toUpperCase() + f.slice(1) + ' breaks the rule: e before i.';
+      else rule = 'Two letters swapped, ' + q(om) + ' for ' + q(fm) + ': ' + f + '.';
+    }
+    else if (om.length === 1 && fm.length === 1) rule = (VOW.has(om) && VOW.has(fm) ? 'The vowel is ' : 'The letter is ') + q(fm) + ', not ' + q(om) + ': ' + f + '.';
+    else rule = 'The tricky part is ' + q(fm) + ', where you wrote ' + q(om) + ': ' + f + '.';
+    return [rule, ex];
+  }
+  const api = { load, known, suggest, check, level, addWords, dropWord, lesson };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.INKSPELL = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -7164,6 +7293,8 @@ such as = x: like, including`
         const b = list[j]; if (gone.has(b)) continue;
         const overlap = b.start < a.end || (a.start === b.start && a.end === b.end);
         if (!overlap) continue;
+        /* 7.52: an insertion at the head of a note that keeps its first word ("a" before "student", beside "student,"): both stand */
+        if (b.start === b.end && b.start === a.start && typeof a.fix === 'string' && a.orig && a.fix.indexOf(String(a.orig).split(/\s/)[0]) === 0) continue;
         const same = a.start === b.start && a.end === b.end;
         const fa = family(a.why), fb = family(b.why);
         const contains = (a.start <= b.start && a.end >= b.end) || (b.start <= a.start && b.end >= a.end);
@@ -7181,9 +7312,11 @@ such as = x: like, including`
     /* two fixes that overlap would corrupt the text under "Fix all": the
        weaker one becomes a choice to try */
     const fx = out.filter(e => hasFix(e) || e.fix === '').sort((a, b) => a.start - b.start);
+    /* 7.52: an insertion at the head of a fix that keeps its first word ("a" before "student", beside "student,") corrupts nothing when the longer fix is applied first */
+    const headIns = (x, ins) => ins.start === ins.end && ins.start === x.start && typeof x.fix === 'string' && !!x.orig && x.fix.indexOf(String(x.orig).split(/\s/)[0]) === 0;
     for (let i = 1; i < fx.length; i++) {
       const a = fx[i - 1], b = fx[i];
-      if (b.start < a.end) {
+      if (b.start < a.end && !headIns(a, b) && !headIns(b, a)) {
         const lose = score(a) >= score(b) ? b : a;
         const k = out.indexOf(lose);
         if (k >= 0) { const o = Object.assign({}, lose); o.alts = [lose.fix]; o.altView = [lose.fix === '' ? 'cut it' : lose.fix]; o.tryAlts = true; o.fix = null; out[k] = o; }
@@ -7229,6 +7362,11 @@ such as = x: like, including`
     [/^A missing article/, ['A singular thing that can be counted never stands bare (a person, an idea, the best way): it takes a, an or the.', '"is experienced person" → "is an experienced person"']],
     [/^Singular or plural after a quantity/, ['After many, several, both, a number and "one of", the noun is plural; many goes with things you count, much with what you measure.', '"many problem" → "many problems"']],
     [/^The verb’s form after a modal/, ['After will, can, should, does and "to", the verb stays bare; after have, has and had it is the participle.', '"will delighted" → "will delight"; "have went" → "have gone"']],
+    /* 7.52: the families the page counts its own notes under */
+    [/^A comma after an opener or between clauses/, ['A comma marks where an opening word, phrase or clause ends and the main clause begins, and stands before "but" or "so" when they join two complete clauses. Read the sentence aloud: the comma is where you breathe.', '"In my opinion, the plan works." · "It was late, but we stayed."']],
+    [/^Capitals$/, ['A sentence opens with a capital, and so do the pronoun I and every name. Nothing else in a sentence does.', '"i think" → "I think" · "in london" → "in London"']],
+    [/^The article: “a” or “an”/, ['"An" goes before a vowel sound, "a" before a consonant sound: the sound decides, not the letter.', '"an hour", "a university", "an honest answer"']],
+    [/^One word or two, and the spaces/, ['Some pairs are one word ("cannot", "into", "everyone") and some two ("a lot", "every day" as a time). A space follows every full stop, comma and question mark.', '"alot" → "a lot" · "cold.But" → "cold. But"']],
     [/^The verb agrees with its subject/, ['Find the real subject before choosing the verb: one thing takes the -s form, more than one takes the plain form.', '"the chances of accident is" → "the chances of accident are"']],
     [/^A capital inside a sentence/, ['A capital letter inside a sentence marks a name. An ordinary word keeps its small letter, however important it feels.', '"thinking It would" → "thinking it would"']],
     [/^A fixed form/, ['A few forms are simply fixed: nowadays, every day (two words, when), people, a relationship between people, easier.', '"more easy than" → "easier than"']],
@@ -7315,8 +7453,79 @@ such as = x: like, including`
     for (const [re, L] of LESSON) if (re.test(why)) return L;
     return null;
   }
+  /* 7.52: a lesson built from the sentence itself, for the families whose
+     rule is general but whose instance is particular: agreement ("results"
+     means more than one, so "were"), number after a quantity ("many"
+     counts more than one, so "problems"), the missing article ("place" is
+     one thing you can count, so "a"). e has orig, fix, why (and pat, the
+     family); t is the text the note sits in. [rule, example] or null. */
+  const QQ = x => '\u201c' + x + '\u201d', capW = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const PRON_ONE = /^(he|she|it|this|that|everyone|everybody|someone|somebody|nobody|each|either|neither|one)$/i, PRON_MANY = /^(they|we|these|those|both|many|several|few|people|children|men|women|police)$/i, PRON_I_YOU = /^(i|you)$/i;
+  const STOPW = /^(of|in|on|at|for|with|to|from|by|that|which|who|whom|and|or|but|is|are|was|were|has|have|had|will|would|can|could|should|than|as|like|if|when|because|while|so)$/i;
+  function nextWords(t, at, n) {
+    const m = /^[\s,]*((?:[A-Za-z][A-Za-z'\u2019-]*\s*){1,4})/.exec(String(t || '').slice(at)); if (!m) return '';
+    const out = []; for (const w of m[1].trim().split(/\s+/)) { if (out.length && (/^[A-Z]/.test(w) || STOPW.test(w))) break; out.push(w); if (out.length >= n) break; } return out.join(' ');
+  }
+  function prevWords(t, at, n) { const ws = String(t || '').slice(Math.max(0, at - 60), at).replace(/[^A-Za-z'\u2019\s]/g, ' ').trim().split(/\s+/).filter(Boolean); return ws.slice(-n).join(' '); }
+  function sentenceLesson(e, t) {
+    if (!e || typeof e.fix !== 'string') return null;
+    const why = String(e.why || ''), pat = String(e.pat || ''), orig = String(e.orig || ''), fix = e.fix;
+    const ex = (orig.trim() || '\u2026') + ' \u2192 ' + fix.trim();
+    const ow = orig.trim().split(/\s+/).filter(Boolean), fw = fix.trim().split(/\s+/).filter(Boolean);
+    /* agreement, and a verb's -s after its subject */
+    if (/^Agreement|agrees with its subject|takes \u201c-s\u201d on the verb|takes the plain verb|^\u201cHe has\u201d|^Verb form$|^A plural subject takes|^A singular subject takes|^The verb agrees with its subject/.test(why) || pat === 'The verb agrees with its subject') {
+      if (ow.length !== fw.length || !ow.length) return null;
+      const di = ow.findIndex((w, i) => w.toLowerCase() !== fw[i].toLowerCase());
+      if (di < 0 || ow.some((w, i) => i !== di && w.toLowerCase() !== fw[i].toLowerCase())) return null;
+      const was = ow[di].toLowerCase(), verb = fw[di].toLowerCase(), before = ow.slice(0, di), after = ow.slice(di + 1);
+      if (before.length && /^there$/i.test(before[before.length - 1])) {
+        const follow = (after.join(' ') + ' ' + nextWords(t, e.end, 1)).trim(), many = /^(are|were|have)$/.test(verb);
+        return ['After ' + QQ('there') + ' the verb agrees with what follows: ' + QQ(follow) + (many ? ' means more than one, so ' : ' means one, so ') + QQ('there ' + verb) + '.', ex];
+      }
+      /* a verb alone ("likes" to "like"): its subject stands just before it in the text */
+      const beforeTxt = before.length ? before.join(' ') : (ow.length === 1 && t ? prevWords(t, e.start, 2) : '');
+      const subj = beforeTxt.replace(/^(the|a|an|my|our|your|their|his|her|its|this|that|these|those|all|some|many|several|both|few|various)\s+/i, '');
+      if (!subj || before.length > 3 || /\s/.test(subj) && !before.length) return null;
+      const sl = subj.toLowerCase();
+      const sg = /^(is|was|has|does|doesn't|isn't|wasn't)$/.test(verb) || (/s$/.test(verb) && !/s$/.test(was));
+      const pl = /^(are|were|have|do|don't|aren't|weren't)$/.test(verb) || (/s$/.test(was) && !/s$/.test(verb));
+      if (sg === pl) return null;
+      if (PRON_I_YOU.test(sl)) return [QQ(capW(subj)) + ' takes ' + QQ(verb) + ', whatever its number: ' + subj + ' ' + verb + '.', ex];
+      if (sg) {
+        if (!(PRON_ONE.test(sl) || !/s$/.test(sl) || /ss$/.test(sl))) return null;   /* "eggs is": the subject stands elsewhere */
+        return [QQ(capW(subj)) + (PRON_ONE.test(sl) ? ' is one person or thing' : ' means one') + ', so the verb is ' + QQ(verb) + ': ' + subj + ' ' + verb + '.', ex];
+      }
+      if (!(PRON_MANY.test(sl) || (/s$/.test(sl) && !/ss$/.test(sl)) || /\band\b/i.test(sl))) return null;   /* "team were": a collective */
+      return [QQ(capW(subj)) + ' means more than one, so the verb is ' + QQ(verb) + ': ' + subj + ' ' + verb + '.', ex];
+    }
+    /* number after a quantity */
+    if (pat === 'Singular or plural after a quantity' || /^Singular or plural after a quantity|^After \u201c|^After "/.test(why)) {
+      if (ow.length !== 1 || fw.length !== 1) return null;
+      const noun = fw[0], before = prevWords(t, e.start, 3);
+      const m = /\b(one of the|each|every|another|many|several|few|a few|various|numerous|both|two|three|four|five|six|seven|eight|nine|ten|hundreds of|thousands of|a lot of|lots of|a number of|most|some|all|these|those|much|this|that)$/i.exec(before);
+      const qn = m ? m[1].toLowerCase() : (before.split(/\s+/).pop() || '').toLowerCase();
+      if (!qn) return null;
+      const plural = /s$/.test(noun) && !/s$/.test(ow[0]);
+      if (qn === 'one of the') return [QQ('One of the') + ' picks one out of several, so the noun is plural: one of the ' + noun + '.', ex];
+      if (plural) return [QQ(capW(qn)) + ' counts more than one, so the noun is plural: ' + qn + ' ' + noun + '.', ex];
+      return [QQ(capW(qn)) + ' takes one at a time, so the noun is singular: ' + qn + ' ' + noun + '.', ex];
+    }
+    /* the missing article */
+    if (pat === 'A missing article' || /^A missing article|^A singular countable noun takes|^A singular count noun takes|^A role takes its article|^A superlative or an ordinal takes/.test(why)) {
+      const low = ow.map(x => x.toLowerCase()), added = fw.filter(w => !low.includes(w.toLowerCase()));
+      if (added.length !== 1 || !/^(a|an|the)$/i.test(added[0])) return null;
+      const art = added[0].toLowerCase(), k = fw.findIndex(w => w === added[0]);
+      const phrase = (orig.trim() ? fw.slice(k + 1).join(' ') : nextWords(t, e.end, 3)).replace(/[.,;:!?]+$/, '');
+      if (!phrase) return null;
+      const parts = phrase.split(/\s+/), noun = parts[parts.length - 1], first = parts[0];
+      if (/superlative|ordinal/i.test(why)) return ['Only one can be the ' + first.toLowerCase() + ', so it takes ' + QQ('the') + ': the ' + phrase + '.', ex];
+      if (/role/i.test(why)) return [QQ(capW(noun)) + ' names a role one person holds, so it takes ' + QQ(art) + ': ' + art + ' ' + phrase + '.', ex];
+      return [QQ(capW(noun)) + ' is one thing you can count, so it takes ' + QQ(art) + (art === 'an' ? ' (\u201can\u201d before a vowel sound)' : '') + ': ' + art + ' ' + phrase + '.', ex];
+    }
+    return null;
+  }
 
-  const api = { refine: refine, dedupe: dedupe, build: build, lesson: lesson, family: family, specFor: specFor, passiveParts: passiveParts, activeText: activeText, cut: cut, agentNumber: agentNumber, baseOfPart: baseOfPart, expandContraction: expandContraction, _T: T, _LESSON: LESSON };
+  const api = { refine: refine, dedupe: dedupe, build: build, lesson: lesson, sentenceLesson: sentenceLesson, family: family, specFor: specFor, passiveParts: passiveParts, activeText: activeText, cut: cut, agentNumber: agentNumber, baseOfPart: baseOfPart, expandContraction: expandContraction, _T: T, _LESSON: LESSON };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.INKREF = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -7945,12 +8154,46 @@ such as = x: like, including`
         out.push({ start: m.index, end: m.index + m[0].length, fix: caseLike(m[0], fix), why: '"' + fix + '" is one word', cat: 'g', fam: 'orth' });
       }
     }
+    /* 7.52: a sentence's end with no space after it ("cold.but we went", "St.Louis"): the space, and a
+       capital where the stop ends a sentence; not an address, a file name or an abbreviation's stop */
+    const ABBR = /^(etc|vs|approx|dept|govt|inc|ltd|co|corp|fig|figs|eq|ch|sec|vol|vols|no|nos|pp|ed|eds|trans|cf|al|dr|mr|mrs|ms|prof|st|jr|sr|mt|ft|oz|lb|lbs|kg|km|cm|mm|hrs|min|mins|secs|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|www|http|https)$/i;
+    const EXT = /^(txt|pdf|doc|docx|jpg|jpeg|png|gif|svg|html|htm|css|js|py|exe|zip|csv|xml|json|md|mp3|mp4|mov|avi|com|org|net|edu|gov|info|biz|ac|io|xlsx|pptx|rtf|odt|epub|mobi|wav|tar|gz|app|dmg|apk|ipa|php|asp|aspx|jsp|cgi|dll|bat|sh|ini|cfg|log|bak|tmp|dat|bin|iso|img|tif|tiff|bmp|webp|ico|ttf|otf|woff|woff2|eot|mkv|flac|aac|ogg|wma|wmv|m4a|m4v|key|numbers|pages|msi|uk|de|fr|co|ly|me|tv|us|ca|au|nz|jp|cn|ru|it|es|nl|eu|ch|at|be|se|no|fm|ai|dev|xyz|cc|ie|pt|pl|gr|tr|in|br|mx|ar|za|kr|hk|sg|tw|ir|il|ae|sa|eg|ng|ke|id|th|vn|ph|my|pk|bd|lk|np|ua|cz|sk|hu|ro|bg|hr|rs|si|lt|lv|ee|fi|dk|is|lu|li|mt|cy|wiki|blog|shop|store|online|site|tech|news|cloud|email|htm)$/i;
+    const SP = /([A-Za-z]{2,})([.!?])([A-Za-z][a-z]+)(?![A-Za-z./@:\-])/g; let sm;
+    while ((sm = SP.exec(t))) {
+      if (sm.index > 0 && !/[\s"“‘(\[]/.test(t[sm.index - 1])) continue;
+      if (EXT.test(sm[3]) || /^(com|org|net|www)$/i.test(sm[1])) continue;
+      const abbr = ABBR.test(sm[1]) && sm[2] === '.';
+      const right = abbr ? sm[3] : sm[3].charAt(0).toUpperCase() + sm[3].slice(1);
+      out.push({ start: sm.index + sm[1].length + 1, end: sm.index + sm[0].length, orig: sm[3], fix: ' ' + right, why: abbr ? 'A space follows the abbreviation\u2019s full stop' : (sm[2] === '.' ? 'A space follows the full stop, and the next sentence opens with a capital' : 'A space follows the ' + (sm[2] === '!' ? 'exclamation mark' : 'question mark') + ', and the next sentence opens with a capital'), cat: 'g', fam: 'orth' });
+    }
+    /* 7.52: a paragraph that ends without its stop, with another paragraph after it (the last one is still being written) */
+    const PARA = /[^\n]+/g; let pm;
+    while ((pm = PARA.exec(t))) {
+      const para = pm[0], end = pm.index + para.length;
+      if (!/\n[\s\S]*\S/.test(t.slice(end))) break;
+      const trimmed = para.replace(/\s+$/, ''); if (!trimmed) continue;
+      if (/^\s*(?:#|[-*\u2022>|]|\d+[.)]\s|\[|!\[)/.test(para)) continue;
+      if (!/[A-Za-z0-9)\u201d"\u2019']$/.test(trimmed) || /[.!?:;,]+[\s"\u201d\u2019')]*$/.test(trimmed) || /[.!?]\s*\([^()]{1,40}\)$/.test(trimmed)) continue;   /* "…? )", "…. (Gemini)" */
+      const wsP = trimmed.split(/\s+/); if (wsP.length < 8) continue;
+      if (!/^[A-Z\u201c"]/.test(trimmed)) continue;
+      if (wsP.filter(x => /^[A-Z]/.test(x)).length / wsP.length > 0.6) continue;
+      const lastW = wsP[wsP.length - 1]; if (/\d/.test(lastW) || /^[A-Z]{2,5}$/.test(lastW) || /\u2026/.test(trimmed.slice(-14))) continue;   /* 7.52: a transcript's code ("… P08"), a figure */
+      if (/^(?:dear|hi|hello|yours|regards|sincerely|best)\b/i.test(trimmed)) continue;
+      const at = pm.index + trimmed.length;
+      out.push({ start: at, end: at, orig: '', fix: '.', why: 'A full stop closes the paragraph\u2019s last sentence', cat: 'g', fam: 'orth' });
+    }
   }
 
   /* commas */
   const SUBORD = /^(if|when|although|though|because|since|while|after|before|unless|until|once|whenever|whereas|wherever|as long as|as soon as|even if|even though|in case|as)$/i;
-  const OPENERS = ['before that', 'this way', 'in this way', 'in the same way', 'at the same time', 'in this case', 'in that case', 'in the meantime', 'in the long run', 'in the future', 'in the past', 'at the moment', 'at that time', 'at the time', 'on the contrary', 'in general', 'in brief', 'in summary', 'to be honest', 'needless to say', 'as far as i am concerned', 'as far as i know', 'from my point of view', 'in my view', 'to my mind', 'for one thing', 'in theory', 'in practice', 'in reality', 'in effect', 'on balance', 'all things considered', 'on the whole', 'by the way', 'by contrast', 'by comparison', 'in comparison', 'in contrast', 'likewise', 'similarly', 'ultimately', 'eventually', 'finally', 'meanwhile', 'suddenly', 'even so', 'also', 'first', 'second', 'third', 'in my opinion', 'first of all', 'on the one hand', 'on the other hand', 'in addition', 'at first', 'after that', 'after all', 'in the end', 'to sum up', 'all in all', 'of course', 'in fact', 'as a result', 'nowadays', 'unfortunately', 'fortunately', 'luckily', 'personally', 'besides', 'furthermore', 'moreover', 'secondly', 'thirdly', 'lastly', 'firstly', 'afterwards', 'actually', 'honestly', 'frankly', 'obviously', 'clearly', 'surprisingly', 'hopefully', 'sadly', 'anyway', 'otherwise', 'however', 'therefore', 'thus', 'hence', 'nevertheless', 'nonetheless', 'consequently', 'for example', 'for instance', 'in conclusion', 'to conclude', 'last but not least', 'in other words', 'for this reason', 'because of this', 'because of that', 'despite this', 'as a consequence', 'in short', 'in particular', 'above all', 'what is more', 'apart from that', 'besides that', 'on top of that', 'by the way', 'as for me', 'in my view', 'in this case', 'in that case', 'in general', 'generally speaking', 'to be honest', 'in contrast', 'by contrast', 'on the contrary', 'at the same time', 'at the end of the day', 'as a matter of fact', 'as far as i am concerned', 'as far as i know', 'to begin with', 'to start with', 'in the first place', 'in the second place', 'at last', 'finally', 'meanwhile', 'eventually', 'indeed', 'similarly', 'likewise', 'instead', 'in the meantime', 'in a word', 'in brief', 'to summarise', 'to summarize', 'in summary'];
+  const OPENERS = ['to sum it up', 'once upon a time', 'in addition to this', 'in addition to that', 'in recent years', 'in the last few years', 'in recent times', 'as i said', 'as i mentioned', 'as mentioned above', 'for the most part', 'more importantly', 'most importantly', 'in some cases', 'in many cases', 'in most cases', 'in some ways', 'in many ways', 'in a way', 'in a sense', 'in any case', 'at any rate', 'at present', 'in the beginning', 'at the beginning', 'as usual', 'as always', 'as expected', 'in turn', 'for now', 'until now', 'up to now', 'so far', 'to date', 'to this day', 'in retrospect', 'on reflection', 'that said', 'having said that', 'in that sense', 'to this end', 'with this in mind', 'put simply', 'simply put', 'in essence', 'in sum', 'interestingly', 'admittedly', 'before that', 'this way', 'in this way', 'in the same way', 'at the same time', 'in this case', 'in that case', 'in the meantime', 'in the long run', 'in the future', 'in the past', 'at the moment', 'at that time', 'at the time', 'on the contrary', 'in general', 'in brief', 'in summary', 'to be honest', 'needless to say', 'as far as i am concerned', 'as far as i know', 'from my point of view', 'in my view', 'to my mind', 'for one thing', 'in theory', 'in practice', 'in reality', 'in effect', 'on balance', 'all things considered', 'on the whole', 'by the way', 'by contrast', 'by comparison', 'in comparison', 'in contrast', 'likewise', 'similarly', 'ultimately', 'eventually', 'finally', 'meanwhile', 'suddenly', 'even so', 'also', 'first', 'second', 'third', 'in my opinion', 'first of all', 'on the one hand', 'on the other hand', 'in addition', 'at first', 'after that', 'after all', 'in the end', 'to sum up', 'all in all', 'of course', 'in fact', 'as a result', 'nowadays', 'unfortunately', 'fortunately', 'luckily', 'personally', 'besides', 'furthermore', 'moreover', 'secondly', 'thirdly', 'lastly', 'firstly', 'afterwards', 'actually', 'honestly', 'frankly', 'obviously', 'clearly', 'surprisingly', 'hopefully', 'sadly', 'anyway', 'otherwise', 'however', 'therefore', 'thus', 'hence', 'nevertheless', 'nonetheless', 'consequently', 'for example', 'for instance', 'in conclusion', 'to conclude', 'last but not least', 'in other words', 'for this reason', 'because of this', 'because of that', 'despite this', 'as a consequence', 'in short', 'in particular', 'above all', 'what is more', 'apart from that', 'besides that', 'on top of that', 'by the way', 'as for me', 'in my view', 'in this case', 'in that case', 'in general', 'generally speaking', 'to be honest', 'in contrast', 'by contrast', 'on the contrary', 'at the same time', 'at the end of the day', 'as a matter of fact', 'as far as i am concerned', 'as far as i know', 'to begin with', 'to start with', 'in the first place', 'in the second place', 'at last', 'finally', 'meanwhile', 'eventually', 'indeed', 'similarly', 'likewise', 'instead', 'in the meantime', 'in a word', 'in brief', 'to summarise', 'to summarize', 'in summary'];
   const OPENER_RE = new RegExp('^(' + OPENERS.slice().sort((a, b) => b.length - a.length).map(o => o.replace(/ /g, '\\s+')).join('|') + ')(\\s+)(?=[A-Za-z])', 'i');
+  /* 7.52: connectives that take their comma whatever follows ("In my opinion big stars should", "On the one hand travel by car") */
+  const CONNECT = new Set(['in my opinion', 'on the one hand', 'on the other hand', 'to sum up', 'to sum it up', 'in conclusion', 'to conclude', 'first of all', 'in other words', 'for example', 'for instance', 'in fact', 'of course', 'as a result', 'in short', 'in summary', 'in brief', 'last but not least', 'all in all', 'as a matter of fact', 'in general', 'generally speaking', 'to be honest', 'needless to say', 'from my point of view', 'in my view', 'to my mind', 'as far as i am concerned', 'as far as i know', 'once upon a time', 'above all', 'for this reason', 'because of this', 'because of that', 'in the end', 'at the end of the day', 'on the contrary', 'what is more', 'on top of that', 'apart from that', 'besides that', 'in the first place', 'in the second place', 'to begin with', 'to start with', 'in a word', 'in essence', 'in sum', 'that said', 'having said that', 'to summarise', 'to summarize', 'however', 'moreover', 'furthermore', 'nevertheless', 'nonetheless', 'consequently', 'firstly', 'secondly', 'thirdly', 'lastly', 'unfortunately', 'fortunately', 'luckily', 'personally', 'honestly', 'frankly', 'interestingly', 'surprisingly', 'sadly', 'hopefully', 'admittedly', 'similarly', 'likewise', 'more importantly', 'most importantly', 'for the most part', 'as i said', 'as i mentioned', 'as mentioned above', 'put simply', 'simply put', 'in retrospect', 'on reflection']);
+  /* 7.52: the main clause as an instruction after an opening clause ("If you have the chance of learning a new language do it") */
+  const IMPER = new Set('do try remember forget make take go be keep use choose start stop avoid visit read write ask call let look listen check bring buy get put give learn practise practice enjoy wait join follow pick find imagine note see watch turn leave stay move think consider feel add pour mix cook press click select open close save print send tell show pay book order prepare plan contact apply relax breathe focus'.split(' '));
+  const IMPER_NEXT = /^(it|them|him|her|us|me|this|that|these|those|the|a|an|your|my|our|his|their|so|not|sure|care|up|out|on|off|in|away|now|again|more|some|every|each|all|everything|nothing|something|anything|one|about|at|for|with|of|to|yourself|yourselves|careful|calm|patient|honest|kind|quiet|ready|there|here|home|back|forward|ahead|well|hard|carefully|slowly|quickly|early|first|time|note|attention|part|advantage|place)$/i;
+  const IMPER_NOT_BEFORE = /^(to|and|or|but|not|never|always|please|just|will|would|can|could|should|must|may|might|do|does|did|don't|doesn't|didn't|'ll|'d|i|you|we|they|he|she|it|who|that|which|people|children|students|parents|teachers|friends|others|men|women|kids|adults|there|also|still|often|sometimes|usually|then|so|if|when|because|while|as|than)$/i;
   const MAIN_START = /^(will|would|can|could|should|must|may|might|am|is|are|was|were|have|has|had|do|does|did|need|want|think|believe|feel|like|prefer|'ll|'d|'m|'re|'ve|ll|d|m|re|ve|cannot|can't|won't|wouldn't|couldn't|shouldn't|don't|doesn't|didn't|haven't|hasn't|isn't|aren't|wasn't|weren't)$/i;
   function comma(t, ws, out) {
     /* sentences */
@@ -7969,9 +8212,12 @@ such as = x: like, including`
         const rest = body.slice(om[1].length + om[2].length);
         /* "However good it is", "Finally home": the opener must be followed by a clause */
         const subjStart = /^(the|a|an|i|you|we|they|he|she|it|there|this|that|these|those|my|our|your|their|his|her|its|people|students|children|parents|teachers|everyone|everybody|someone|nobody|many|most|some|all|no|one)\b/i.test(rest);
-        if (/^(of|the|a|an|i|you|we|they|he|she|it|there|this|that|these|those|my|our|your|their|his|her|its|people|students|children|parents|teachers|everyone|everybody|someone|nobody|many|most|some|all|no|one|in|on|at|for|with|by|from|to|if|when|because|although|as|since|while|after|before|not|only|even|also|still|just|now|today|nowadays|during|despite|without|what|how|why|where|who|which|whether|being|having|doing|going|getting|making|taking|using|learning|working|studying|living)\b/i.test(rest) && (subjStart || !/^(also|first|second|third)$/i.test(om[1])) || /^[A-Z][a-z]/.test(rest)) {
-          if (!(/^(however|thus|hence|finally|instead|indeed|clearly|obviously|generally)$/i.test(om[1]) && /^(good|bad|much|many|hard|long|far|small|big|little|great|difficult|important|strong|well|fast|slow|the)\b/i.test(rest)) && !(/^(in fact|of course|at first|at last|finally|eventually|meanwhile)$/i.test(om[1]) && false))
-            out.push({ start: at, end: at, orig: '', fix: ',', why: 'A comma after an opening phrase such as "' + cap(om[1].toLowerCase()) + ',"', cat: 'g', fam: 'comma' });
+        const oKey = om[1].toLowerCase().replace(/\s+/g, ' ');
+        const goesOn = /^as i (?:said|mentioned)$/.test(oKey) && /^(?:in|at|on|before|earlier|above|previously|to|already|last|many|several)\b/i.test(rest);   /* "As I mentioned in the beginning": the opener goes on */
+        const strong = !goesOn && CONNECT.has(oKey) && /^[A-Za-z]/.test(rest) && !/^speaking\b/i.test(rest) && !(oKey === 'of course' && /^not\b/i.test(rest)) && !(oKey === 'in general' && /^(terms|elections?)\b/i.test(rest)) && !(oKey === 'in short' && /^supply\b/i.test(rest)) && !(oKey === 'above all' && /^else\b/i.test(rest));
+        if (!goesOn && (strong || /^(of|the|a|an|i|you|we|they|he|she|it|there|this|that|these|those|my|our|your|their|his|her|its|people|students|children|parents|teachers|everyone|everybody|someone|nobody|many|most|some|all|no|one|in|on|at|for|with|by|from|to|if|when|because|although|as|since|while|after|before|not|only|even|also|still|just|now|today|nowadays|during|despite|without|what|how|why|where|who|which|whether|being|having|doing|going|getting|making|taking|using|learning|working|studying|living)\b/i.test(rest) && (subjStart || !/^(also|first|second|third)$/i.test(om[1])) || /^[A-Z][a-z]/.test(rest))) {
+          if (!(/^(however|thus|hence|finally|instead|indeed|clearly|obviously|generally)$/i.test(om[1]) && /^(good|bad|much|many|hard|long|far|small|big|little|great|difficult|important|strong|well|fast|slow|the)\b/i.test(rest)) && !(/^of course$/i.test(om[1]) && /^not\b/i.test(rest)))
+            out.push({ start: at, end: at, orig: '', fix: ',', why: 'A comma after an opening phrase such as "' + cap(om[1].toLowerCase()).replace(/\bi\b/g, 'I') + ',"', cat: 'g', fam: 'comma' });
         }
       }
       /* a fronted time phrase before a pronoun subject: "Two years ago I" */
@@ -7986,6 +8232,10 @@ such as = x: like, including`
         let hasVerb = false;
         for (let i = 1; i < Math.min(sw.length, 16); i++) {
           const w = sw[i], l = lc(w.w);
+          if (i >= 4 && hasVerb && IMPER.has(l) && /^[a-z]/.test(w.w) && i + 1 < sw.length && !gap(t, w, sw[i + 1]) && !gap(t, sw[i - 1], w) && IMPER_NEXT.test(sw[i + 1].w) && !IMPER_NOT_BEFORE.test(sw[i - 1].w) && !/s$/i.test(sw[i - 1].w)) {
+            out.push({ start: sw[i - 1].e, end: w.s, orig: t.slice(sw[i - 1].e, w.s), fix: ', ', why: 'A comma closes the opening "' + sw[0].w + '" clause before the instruction', cat: 'g', fam: 'comma' });
+            break;
+          }
           if (i >= 3 && hasVerb && SUBJ_PRON.test(w.w) && i + 1 < sw.length && !gap(t, w, sw[i + 1]) && MAIN_START.test(sw[i + 1].w) && !/^(that|because|if|when|whether|what|how|why|where|which|who|and|or|but|than|as|so|since|although|while|unless|until|after|before|once|for|to|of|in|on|at|with|by|from|about|like|whom|whose)$/i.test(sw[i - 1].w)) {
             out.push({ start: w.s, end: w.s, orig: '', fix: ', ', why: 'A comma closes the opening "' + sw[0].w + '" clause before the main one', cat: 'g', fam: 'comma', cut0: true });
             /* the space before is absorbed */
@@ -8042,7 +8292,17 @@ such as = x: like, including`
         const w = sw[i];
         if (!/^(but|so)$/i.test(w.w)) continue;
         if (gap(t, sw[i - 1], w) || gap(t, w, sw[i + 1])) continue;
-        if (!SUBJ_PRON.test(sw[i + 1].w) || !(i + 2 < sw.length && !gap(t, sw[i + 1], sw[i + 2]) && (MAIN_START.test(sw[i + 2].w) || FORM.has(lc(sw[i + 2].w))))) continue;
+        const n1 = sw[i + 1], n2 = sw[i + 2], n3 = sw[i + 3], n4 = sw[i + 4];
+        const vb = x => !!x && (MAIN_START.test(x.w) || FORM.has(lc(x.w)) || AUX_BE.test(x.w) || MODAL.test(x.w));
+        let clause = SUBJ_PRON.test(n1.w) && !!n2 && !gap(t, n1, n2) && vb(n2);
+        /* 7.52: "but the poor people will not": a determiner, its noun (one adjective allowed) and the verb */
+        const REL = /^(that|which|who|whom|whose|where|when|of|in|on|at|for|with|to|from|and|or)$/i;
+        if (!clause && lc(w.w) === 'but' && n2 && n3 && !gap(t, n1, n2) && !gap(t, n2, n3) && /^(the|a|an|my|our|your|their|his|her|its|these|those|some|many|most|all|no|this|that)$/i.test(n1.w)) {
+          if (/^(this|that)$/i.test(n1.w) && vb(n2)) clause = true;
+          else if (/^[a-z]+$/.test(n2.w) && !vb(n2) && !REL.test(n2.w) && (vb(n3) || (!!n4 && !gap(t, n3, n4) && /^[a-z]+$/.test(n3.w) && !vb(n3) && !REL.test(n3.w) && vb(n4)))) clause = true;
+          if (clause && sw.slice(Math.max(0, i - 6), i).some(x => /^(not|n't|neither|only)$/i.test(x.w))) clause = false;   /* "not the car but the bus" */
+        }
+        if (!clause) continue;
         if (/^(not|only|also|and|even|nothing|anything|everything|all|none|no|or|,)$/i.test(sw[i - 1].w)) continue;
         if (lc(w.w) === 'so' && /^(that|much|many|far|long)$/i.test(sw[i + 1].w)) continue;
         const left = sw.slice(0, i);
@@ -8114,6 +8374,13 @@ such as = x: like, including`
   const PLURAL_ONLY = new Set('people children men women police staff cattle feet teeth mice geese oxen media data criteria phenomena'.split(' '));
   const SING_S = new Set('corps news physics mathematics economics politics series species means analysis basis crisis thesis diabetes measles status bus gas glass class mass grass pass dress process success business witness illness kindness darkness happiness sadness fitness awareness business campus virus bonus focus chaos lens'.split(' '));
   const COUNT = new Set(('place thing area field point name number world region district zone spot site location building structure object item tool instrument weapon vehicle animal plant creature species person student teacher doctor nurse engineer lawyer worker manager boss customer neighbour neighbor stranger actor singer writer player friend child man woman boy girl mother father brother sister son daughter husband wife parent baby adult citizen member leader expert professor scientist researcher artist author driver farmer soldier policeman pilot chef cook waiter guest visitor tourist passenger volunteer candidate applicant employee employer colleague partner coach captain hero villain king queen prince princess president minister judge car bus train plane bike bicycle boat ship taxi truck house home flat apartment room kitchen bedroom bathroom garden office building school university college library hospital church shop store restaurant hotel cafe bank museum theatre theater cinema park city town village country island river mountain lake beach forest road street bridge book letter email message note report essay article story poem song film movie picture photo painting map page chapter word sentence paragraph question answer problem solution idea reason way method plan project programme program meeting event situation experience environment mistake chance opportunity decision choice job career position role task duty lesson course class exam test degree certificate computer laptop phone camera television tv radio machine tool device system network website game sport match race team club group party company organisation organization government department agency factory market product brand price cost fee ticket card gift present dog cat bird horse cow pig fish tree flower table chair desk bed door window wall floor roof box bag bottle cup glass plate knife fork spoon day week month year hour minute moment period century decade morning evening night holiday trip journey tour visit walk dream goal purpose result effect cause factor change difference benefit advantage disadvantage risk danger threat issue topic subject point example case fact detail feature aspect part piece item number figure amount level rate value kind type sort form shape size colour color sound voice smell taste view scene language dialect accent culture tradition custom habit rule law policy right duty responsibility skill talent ability quality character personality attitude opinion belief feeling emotion memory thought mind body heart hand head face eye nose mouth leg arm foot finger').split(' '));
+  /* 7.52: roles and relations one person holds, which take an article ("a student", "a teacher"); not the offices
+     held by one at a time ("became president", "as chairman") */
+  const ROLE = new Set(('student child kid teenager teacher boy girl baby member volunteer nurse doctor waiter waitress worker employee employer candidate beginner professional freelancer journalist lawyer engineer scientist writer researcher professor lecturer tutor trainer assistant intern trainee apprentice graduate undergraduate postgraduate foreigner tourist visitor guest customer client patient citizen resident immigrant refugee soldier officer pilot driver farmer fisherman shopkeeper chef cook cleaner guard clerk receptionist cashier mother father parent husband wife adult pupil schoolboy schoolgirl freshman musician singer actor actress artist painter dancer player athlete swimmer runner fan supporter reader listener viewer user buyer seller owner tenant landlord neighbour neighbor friend colleague partner stranger hero villain genius fool liar thief victim witness suspect prisoner servant nanny babysitter gardener builder carpenter plumber electrician mechanic salesman saleswoman businessman businesswoman politician diplomat translator interpreter programmer developer designer architect consultant accountant banker economist historian philosopher psychologist sociologist linguist biologist chemist physicist mathematician nutritionist therapist counsellor counselor pharmacist dentist surgeon vet veterinarian midwife paramedic firefighter policeman policewoman detective leader boyfriend girlfriend bachelor widow widower orphan newcomer learner speaker participant applicant housewife housekeeper librarian photographer blogger gamer poet novelist playwright composer conductor pianist guitarist drummer violinist comedian clown magician priest monk nun pilgrim believer atheist vegetarian vegan smoker gambler survivor hostage captive migrant expatriate toddler grandmother grandfather grandparent uncle aunt cousin nephew niece brother sister son daughter twin educator instructor mentor supervisor coordinator administrator technician specialist analyst advisor adviser helper').split(' '));
+  /* 7.52, from 40 published articles: words the lexicon calls adjectives that are quantifiers or prepositions here ("there was no difference", "it is through language", "there is little value") */
+  const ADJ_NOT = /^(no|little|much|more|most|less|few|several|enough|other|another|all|any|some|each|every|this|that|these|those|what|which|whose|through|such|same|own|only|very|quite|rather|so|too|first|second|third|fourth|fifth|last|next|past|many|one|two|three|like|near|past|due|worth|able|likely|unlikely|sure|certain|clear|true|false|possible|impossible|necessary|available|present|absent|responsible|aware|afraid|alone|alike|asleep|awake)$/;
+  /* nouns as often uncountable as countable, which take no article after a preposition and an adjective in scholarly prose ("about epistemic agency", "on subjective experience", "at personal cost") */
+  const DUAL = new Set(('part school college university hospital church prison court bed class office parliament town market sea danger trouble doubt question dispute favour favor charge custody detail practice principle theory agency experience cost value meaning trust power care practice theory control order risk need effort access support change growth behaviour behavior culture society life death truth freedom justice reason thought language space time nature form structure function action work play speech sound light colour color taste pain pleasure fear hope love hate anger joy grief interest attention memory consciousness perception identity authority responsibility capacity ability possibility context scale depth detail focus balance choice debate dialogue discourse analysis criticism interpretation understanding insight judgment judgement intention autonomy dignity harm benefit uncertainty complexity diversity difference similarity distance direction movement motion progress decline failure success conflict cooperation competition exchange trade production consumption labour labor capital wealth poverty inequality injustice oppression resistance violence peace war security safety health illness disease treatment therapy medicine education training teaching learning scholarship policy government law regulation tradition religion faith belief doubt knowledge wisdom skill talent character personality temperament mood emotion feeling sense sensation imagination creativity inspiration influence impact pressure stress tension strain weight strength weakness energy force matter material substance content quality quantity degree extent level rate speed frequency duration length width height size shape texture surface ground territory land water air fire earth environment climate weather temperature heat cold warmth moisture humidity reality existence being purpose principle method methodology design evidence data research information literature history theory philosophy science technology industry agriculture business finance marketing management leadership governance democracy politics economy ethics morality virtue vice sin grace mercy charity hospitality dignity integrity honesty loyalty courage patience humility pride shame guilt regret relief comfort distress suffering mortality fertility sexuality gender race class status rank privilege prestige reputation fame fortune luck chance fate destiny spirit soul mind body flesh blood breath voice silence noise music poetry prose fiction narrative rhetoric grammar syntax semantics logic mathematics physics chemistry biology medicine surgery nursing law justice crime punishment prison exile migration citizenship nationality ethnicity heritage ancestry kinship marriage divorce childhood youth adulthood age aging ageing retirement leisure labour employment unemployment productivity efficiency effectiveness sustainability resilience vulnerability fragility stability instability equilibrium harmony chaos disorder').split(' '));
   const ADJ_SURE = new Set(('experienced good bad big small large great new old young long short high low hot cold warm cool easy hard difficult simple important serious major minor real true false nice beautiful ugly rich poor happy sad strong weak busy free full empty open closed clean dirty safe dangerous quiet loud bright dark fast slow quick early late modern ancient traditional popular famous common rare special different similar strange funny fun interesting boring exciting amazing wonderful terrible horrible awful perfect excellent fine wrong right correct main first second last next final previous whole complete single double huge tiny enormous little wide narrow deep shallow thick thin heavy light soft tough gentle kind cruel polite rude friendly lonely private public local national international foreign native natural normal usual typical general particular certain possible impossible necessary useful useless valuable expensive cheap professional personal social political economic cultural historical scientific medical legal financial physical mental emotional practical theoretical technical digital electronic formal informal official healthy sick tired hungry thirsty angry proud brave clever stupid wise crazy calm nervous curious careful careless honest lucky successful effective efficient reliable responsible independent creative active positive negative black white red green blue yellow brown grey gray pink purple orange').split(' '));
   const SUBJ_PRON = /^(i|you|we|they|he|she|it|there|this|that|these|those)$/i;
   const DET = /^(the|a|an|this|that|these|those|my|our|your|their|his|her|its|some|many|most|every|each|all|one|another|such|no|any)$/i;
@@ -8268,6 +8535,12 @@ such as = x: like, including`
     [/\b(is|are|was|were|be|been|being|film|films|movie|movies|story|stories|novel|novels|series|show|research|study|studies|work|argument|claim|decision|conclusion|theory|model|report|essay|play|plays|opera|musical|game|games|character|characters|plot) based in (?=(?:the|a|an|this|that|his|her|their|my|your|our|its) (?:true|real|same|following|original|famous|popular|latest|recent|previous|earlier|classic|own|first|second|third|idea|ideas|fact|facts|evidence|research|data|theory|theories|assumption|assumptions|belief|beliefs|principle|principles|premise|experience|experiences|findings|results|result|study|studies|analysis|work|works|life|lives|events|event|book|books|novel|novels|story|stories|film|films|movie|play|poem|legend|myth|history|report|survey|interview|interviews|observation|observations|opinion|opinions|values|needs|criteria|model|models|concept|notion|information|knowledge|science|logic|reason|truth|lie|lies|fiction|reality|teachings|writings|memoir|memoirs|diary|diaries|letters|comic|comics|cartoon|series|character|characters)\b|(?:fact|facts|evidence|real|true|research|data|what|how|science|reality|fiction|logic|reason|truth|lies|experience|history|trust|fear|love|evidence)\b)/gi, '$1 based on ', '“Based on” the evidence (“based in” a place)'],
     [/\b(go|goes|went|going|come|comes|came|coming|travel|travels|travelled|traveled|travelling|traveling|arrive|arrived|arrives|arriving|return|returned|returns|returning) (on|in|with) (car|bus|train|plane|bike|bicycle|taxi|boat|ship|tram|air|sea)\b(?!\s+(?:number|\d|that|which|and|or))/gi, '$1 by $3', 'A means of travel takes “by”: “by car”, “by train” (but “on foot”)'],
     [/\bby foot\b/gi, 'on foot', '“On foot”'],
+    /* 7.52 */
+    [/\b((?:get|gets|got|getting|go|goes|went|going|gone|come|comes|came|coming|walk|walks|walked|walking|run|runs|ran|running|step|steps|stepped|stepping|move|moves|moved|moving|jump|jumps|jumped|jumping|fall|falls|fell|falling|put|puts|putting|throw|throws|threw|thrown|throwing|pour|pours|poured|pouring|drive|drives|drove|driven|driving|ride|rides|rode|riding|climb|climbs|climbed|climbing|dive|dives|dived|diving|crash|crashes|crashed|crashing|bump|bumps|bumped|bumping|turn|turns|turned|turning|translate|translates|translated|translating|change|changes|changed|changing|convert|converts|converted|converting|transform|transforms|transformed|transforming|divide|divides|divided|dividing|split|splits|splitting|cut|cuts|cutting|break|breaks|broke|broken|breaking|burst|bursts|bursting|look|looks|looked|looking|insert|inserts|inserted|inserting|rush|rushes|rushed|rushing|sneak|sneaks|sneaked|sneaking|slip|slips|slipped|slipping|dig|digs|dug|digging|lead|leads|led|leading|bring|brings|brought|bringing|take|takes|took|taken|taking|carry|carries|carried|carrying|send|sends|sent|sending|invite|invited|welcome|welcomed)(?: (?:back|straight|right|up|down|over|out|deep|further|them|him|her|us|me|it))?) in to (?=(?:the|a|an|this|that|these|those|my|our|your|their|his|her|its|one|two|three|some|another|each|every|pieces|parts|halves|account|place|practice|action|force|effect|consideration|question|detail|law|being|existence|trouble|debt|contact|view|focus|line|shape|town|bed|battle|exile|hiding|custody|space|orbit|english|french|spanish|german|italian|chinese|japanese|arabic|latin)\b)/gi, '$1 into ', '“Into” is one word when it says where something goes: “get into the room”, “divided into pieces”'],
+    [/\bcongratulations (for|about|of)\b/gi, 'congratulations on', '“Congratulations on”'],
+    [/\b(beginner|beginners|novice|novices) of (?!(?:all|any|every|different|various|both|many|some|the|this|that)\b)(?=[a-z]+\b)/gi, '$1 at ', '“A beginner at” something'],
+    [/\b(smil(?:e|es|ed|ing)) to (?=(?:people|him|her|them|me|us|everyone|everybody|someone|somebody|strangers|customers|children|the|a|an|my|his|her|your|their|our)\b)/gi, '$1 at ', '“Smile at” someone'],
+    [/\b(pray(?:s|ed|ing)?) for (?=(?:god|allah|jesus|the lord|our lord)\b)/gi, '$1 to ', '“Pray to” God; “pray for” someone or something'],
     [/\b(in|at) (the )?(end|beginning|start) of (the|this|that|his|her|their|my|your|our|each|every|next|last) (day|week|month|year|term|semester|century|period|war|film|movie|story|book|chapter|lesson|class|course|match|game|journey|trip|holiday|meeting|session|morning|afternoon|evening|night|summer|winter|spring|autumn|season)\b/gi, 'at the $3 of $4 $5', '“At the end of the day”: a point in time takes “at” (“in the middle of” stays)'],
     [/\b(since|during) (many|several|few|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|fifty|hundred|\d+) (years|months|weeks|days|hours|minutes|decades|centuries)\b(?!\s+(?:ago|of|now))/gi, 'for $2 $3', 'A length of time takes “for”: “for many years” (“since” names a starting point)'],
     [/\bin (nowadays|these days|today|yesterday|tomorrow|last (?:year|week|month|night|time|summer|winter)|next (?:year|week|month|time|summer|winter))\b(?!['’]s)/gi, '$1', '“Nowadays”, “these days”, “last year”: no preposition'],
@@ -8290,15 +8563,26 @@ such as = x: like, including`
       if (gap(t, a, b)) continue;
       /* "one of best", "is same", "is best way" */
       if (/^(is|are|was|were|be|been|being|become|became|becomes|of)$/.test(a.l) && /^(best|worst|biggest|largest|smallest|greatest|highest|lowest|same|main|most important|first|last|only|next|following)$/.test(b.l) && (a.l !== 'of' || (i > 0 && /^(one|some|many|most|all|none|each|part|two|three|four|five)$/.test(ws[i - 1].l)))) {
-        if (/^(first|last|only|next|following)$/.test(b.l)) { const c = ws[i + 2]; if (!c || gap(t, b, c) || !/^[a-z]/.test(c.w) || /^(to|of|in|on|at|for|and|or|but|time|one|place)$/.test(c.l)) continue; }
+        /* 7.52: the next word must be the noun ("is the best way"); not "is only really successful", "was first translated", "what is best for" */
+        { const c = ws[i + 2], ord = /^(first|last|only|next|following)$/.test(b.l);
+          if (ord && (!c || gap(t, b, c) || !/^[a-z]/.test(c.w))) continue;
+          if (/^[A-Z]/.test(b.w) && !sentStart(t, b.s)) continue;   /* "Best Director": an award's name */
+          if (c && !gap(t, b, c) && (/^(a|an|the|to|of|in|on|at|for|and|or|but|time|one|place|when|if|that|which|possible|known|suited|placed|served|understood|seen|done|made|taken|given|described|explained|achieved|as|than|because|so|yet|also|still|just|not|ever|really|truly|very|too|about|among|between|with|by|from|into|like)$/.test(c.l) || /(?:[a-z]{3,}ing|[a-z]{2,}ed|ly)$/.test(c.l) || (ord && isAdj(c.l)))) continue; }
         push(out, b.s, b.s, '', 'the ', 'A superlative or an ordinal takes “the”: “the best way”, “one of the first”', 'det'); continue;
+      }
+      /* 7.52: a role noun alone after "is", "was", "become" or "as": "when I was student", "worked as educator", "she is teacher" */
+      if (/^(am|is|was|be|been|being|become|became|becomes|becoming|as)$/.test(a.l) && /^[a-z]/.test(b.w) && ROLE.has(b.l) && !(a.l === 'as' && i > 0 && /^(such)$/.test(ws[i - 1].l))) {
+        const c = ws[i + 2];
+        if (!c || gap(t, b, c) || /^(of|in|at|for|with|who|that|which|and|or|but|here|there|now|then|when|because|so|too|also|again|from|on|to|like|during|since|until|before|after|than|is|was|has|had|will|would|can|could|should|by|under|over|about)$/.test(c.l) || /^[A-Z]/.test(c.w)) {
+          push(out, b.s, b.s, '', art(b.l) + ' ', 'A role takes its article: “I was a student”, “worked as a teacher”', 'det'); continue;
+        }
       }
       /* "is experienced person": be + adjective + singular count noun with no determiner */
       if (/^(is|are|was|were|be|been|being|become|became|becomes|as|such)$/.test(a.l)) {
         /* "is a very beautiful place": an adverb may stand before the adjective */
         let o = 0; if (/^(very|really|quite|rather|so|extremely|highly|truly|pretty|fairly|particularly|especially|incredibly|remarkably)$/.test(b.l) && ws[i + 2] && !gap(t, b, ws[i + 2]) && /^[a-z]/.test(ws[i + 2].w)) o = 1;
         const b2 = ws[i + 1 + o], c = ws[i + 2 + o];
-        if (/^[a-z]/.test(b2.w) && isAdj(b2.l) && c && !gap(t, b2, c) && /^[a-z]/.test(c.w) && isSingCount(c.l)) {
+        if (/^[a-z]/.test(b2.w) && isAdj(b2.l) && !ADJ_NOT.test(b2.l) && c && !gap(t, b2, c) && /^[a-z]/.test(c.w) && isSingCount(c.l) && !DUAL.has(c.l)) {
           const d = ws[i + 3 + o];
           if (d && !gap(t, c, d) && /^(of|who|that|which|in|for|with|on|at|from|to)$/.test(d.l) || !d || gap(t, c, d) || /^(and|or|but|who|that|which|because|so|with|for|in|at|on|to|from|of|as|than|like)$/.test(d.l)) {
             if (/^(such|as)$/.test(a.l) && !/^(such)$/.test(a.l)) continue;
@@ -8309,7 +8593,7 @@ such as = x: like, including`
       /* "by Black person", "in business setting": preposition + adjective + count noun */
       if (/^(by|with|for|in|at|on|into|as|like|through|without|about|from)$/.test(a.l)) {
         const c = ws[i + 2];
-        if (/^[a-z]/.test(b.w) && isAdj(b.l) && !/^(such|other|own|more|less|most|least|many|few|several|various|different|same|next|last|first|second|third|whole|half|all|every|each|any|some|no)$/.test(b.l) && c && !gap(t, b, c) && /^[a-z]/.test(c.w) && isSingCount(c.l)) {
+        if (/^[a-z]/.test(b.w) && isAdj(b.l) && !ADJ_NOT.test(b.l) && !/^(such|other|own|more|less|most|least|many|few|several|various|different|same|next|last|first|second|third|whole|half|all|every|each|any|some|no)$/.test(b.l) && c && !gap(t, b, c) && /^[a-z]/.test(c.w) && isSingCount(c.l) && !DUAL.has(c.l)) {
           const d = ws[i + 3];
           if (!d || gap(t, c, d) || /^(of|who|that|which|in|for|with|on|at|from|to|and|or|but|because|so|as|than|like|where|when)$/.test(d.l)) {
             push(out, b.s, b.s, '', art(b.l) + ' ', 'A singular count noun takes an article: “by a black person”, “in a business setting”', 'det');
@@ -8379,6 +8663,8 @@ such as = x: like, including`
       if (gap(t, a, b)) continue;
       /* "will delighted", "can went", "should not went" */
       let k = i, m = a.l;
+      /* 7.52: "the will is the rational soul's faculty": a noun, not the modal */
+      if (m === 'will' && i > 0 && !gap(t, ws[i - 1], a) && /^(the|a|an|his|her|their|my|our|your|its|at|free|human|divine|general|political|living|last|good|ill|strong|weak|own|whose|god's|one's)$/.test(ws[i - 1].l)) continue;
       if ((MODAL.test(m) && !(/^[A-Z]/.test(a.w) && !sentStart(t, a.s))) || (/^(not|n't|also|never|always|still|just|even|really|probably|only)$/.test(m) && i > 0 && MODAL.test(ws[i - 1].l) && !gap(t, ws[i - 1], a))) {
         if (/^[a-z]/.test(b.w) && !/^(be|have|been|not|also|never|always|still|just|even|really|probably|only|need|used|get|got|become)$/.test(b.l)) {
           const base = baseOfPast(b.l);
@@ -8505,6 +8791,14 @@ such as = x: like, including`
         const di = ws.indexOf(d); if (di > 0 && !gap(t, ws[di - 1], d) && /^(of|in|on|for|with|by|from|to|about|among|between|through|at|under|over|without|within|like|unlike|than|as|and|or)$|ing$/.test(ws[di - 1].l)) d = { l: '' };
         if (DETS.test(d.l)) { const fix = { was: 'were', has: 'have', is: 'are', does: 'do' }[a.l]; push(out, a.s, a.e, a.w, fix, 'A plural subject takes a plural verb: “' + d.l + ' … ' + ws[i - 1].l + ' ' + fix + '”', 'agree'); continue; }
       }
+      /* 7.52: "my friends likes football", "their results shows": a determiner, a plural noun, then a verb with -s */
+      if (/^[a-z]+(?:s|es)$/.test(a.l) && !/^(is|was|has|does)$/.test(a.l) && !SING_S.has(a.l) && i >= 2 && !gap(t, ws[i - 1], a) && !gap(t, ws[i - 2], ws[i - 1]) && /^[a-z]+s$/.test(ws[i - 1].w) && !SING_S.has(ws[i - 1].l) && !MASS.has(ws[i - 1].l) && pluralOf(ws[i - 1].l.replace(/ies$/, 'y').replace(/(s|x|z|ch|sh)es$/, '$1').replace(/s$/, ''))) {
+        const base = a.l.replace(/ies$/, 'y').replace(/(s|x|z|ch|sh)es$/, '$1').replace(/s$/, ''), d = ws[i - 2], n = ws[i + 1];
+        const DETS2 = /^(my|our|your|their|his|her|its|these|those|many|several|both|all|some|few|various)$/;
+        if (BASE_VERBS.has(base) && DETS2.test(d.l) && (!n || gap(t, a, n) || !/^(is|are|was|were|has|have|had|do|does|did|will|would|can|could|should|may|might|must|and|or|that|which|who|of)$/.test(n.l)) && !(i >= 3 && !gap(t, ws[i - 3], d) && /^(of|in|on|for|with|by|from|to|about|among|between|through|at|under|over|without|within|like|unlike|than|as|and|or)$|ing$/.test(ws[i - 3].l))) {
+          push(out, a.s, a.e, a.w, caseLike(a.w, base), 'A plural subject takes the plain verb: \u201c' + d.l + ' ' + ws[i - 1].l + ' ' + base + '\u201d', 'agree'); continue;
+        }
+      }
       /* "the government let each", "every Indian always follow", "it still control": a singular subject, then a base verb */
       if (/^(the|a|an|this|every|each|one|my|our|your|his|her|its)$/.test(a.l) && i + 2 < ws.length && !gap(t, a, ws[i + 1]) && plainClause(t, ws, i)) {
         /* "a technological development", "a business meeting": an adjective or a noun used as one before the head */
@@ -8540,6 +8834,12 @@ such as = x: like, including`
       /* a title's small words: "Science and Technology", "House of Representatives", "Money in the Bank" */
       const SMALL = /^(and|or|of|for|in|on|at|to|the|a|an|by|with|from|de|del|der|von|van|et|&)$/;
       if (SMALL.test(p.l) && i >= 2 && !gap(t, ws[i - 2], p) && /^[A-Z]/.test(ws[i - 2].w) && !sentStart(t, ws[i - 2].s)) continue;
+      /* 7.52: a capitalised word within the four before is a title's ("Scent of a Woman"); two names joined ("Leech and Short"); a title at a sentence's head ("Scent of a Woman received") */
+      if (ws.slice(Math.max(0, i - 4), i - 1).some(w => /^[A-Z]/.test(w.w) && w.w !== 'I' && !sentStart(t, w.s))) continue;
+      if (/^(and|or|&)$/.test(p.l) && i >= 2 && /^[A-Z]/.test(ws[i - 2].w) && ws[i - 2].w !== 'I') continue;
+      if (SMALL.test(p.l) && i >= 3 && SMALL.test(ws[i - 2].l) && /^[A-Z]/.test(ws[i - 3].w)) continue;
+      /* identity capitals a journal may keep ("Black patients", "Deaf culture") */
+      if (/^(Black|White|Brown|Indigenous|Native|Deaf|Aboriginal)$/.test(a.w)) continue;
       let titled = false; for (let k = i + 1; k < Math.min(ws.length, i + 4); k++) { if (gap(t, ws[k - 1], ws[k])) break; if (SMALL.test(ws[k].l)) continue; if (/^[A-Z]/.test(ws[k].w) && ws[k].w !== 'I') titled = true; break; }
       if (titled) continue;
       if (/^(Black|White|Red|Green|Blue|Yellow|Brown|Grey|Gray)$/.test(a.w) && n && !gap(t, a, n) && /^(Sea|House|Death|Panther|Friday|Monday|Lives|Hat|Cross|Party|Paper|Book|Belt)$/.test(n.w)) continue;
@@ -11101,11 +11401,11 @@ function inkFoldDefault(v){return (v===null||v===undefined)?(window.innerWidth<7
 window.__inkBootMarks=[];
 function inkMark(m){try{window.__inkBootMarks.push(m);}catch(e){}}
 
-const BUILD='7.51 · XXIII · OCTOBRIS · MMXXVI';
+const BUILD='7.52 · XXIV · OCTOBRIS · MMXXVI';
 /* 7.50: the SHA-256 of this page as the author built it (tools/build_inkwell.py
    writes it over the placeholder, hashing the page with the placeholder in
    place); "This copy" in the Guide hashes the page the same way and compares */
-const PAGE_SHA='e1dc41627c14b112e7b353ca817d32bc7602e1b22c9ca215bd44c1f3bf1968f2';
+const PAGE_SHA='47d7849ac0ce9f015d4368ae6a5507ea2b9796a4404ecbf655ba4e2dc4f466cf';
 /* ================= THE WRITER'S VOICE — assist, never lead ================= */
 function analyzeVoice(){const docs=S.docs.filter(d=>d.text&&d.text.trim());
  if(!docs.length)return toast('Add documents first; the voice is measured from your own writing');
@@ -15138,7 +15438,7 @@ const MENUS={
   ['Aa Readable type',()=>toggleReadable(),()=>S.readable?'on':''],
   ['💭 Chain of thought',()=>toggleThink(),()=>S.showThink?'on':''],
   ['☀ Display & Sound',()=>openModal('display'),()=>''],
-  ['🧩 My way of working: comfort, where I was, three at a time',()=>openModal('myway'),()=>{try{const g=INKWAY.get();return (g.comfort.on||g.where.on||g.three.on)?'on':'';}catch(e){return '';}}],
+  ['🧩 My way of working: comfort, where I was, learning as you go',()=>openModal('myway'),()=>{try{const g=INKWAY.get();return (g.comfort.on||g.where.on||g.three.on)?'on':'';}catch(e){return '';}}],
   ['🔊 Soundscape',()=>toggleSound(),()=>S.sound?'on':''],
   ['🎯 Goals: who, what, why',()=>openModal('goals')],
   ['📊 Performance: counts, times, readability',()=>openPerformance()],
@@ -15404,7 +15704,7 @@ const BASE=[
 /* Offline strengthening: more frequent misspellings, wordy phrases and
    redundancies, so the corrector stands on its own with no model at all. Every
    entry is an exact match, which keeps false alarms close to none. */
-const MISSP='untill until|wich which|acheive achieve|acheived achieved|beleive believe|beleived believed|neccessary necessary|accomodate accommodate|existance existence|arguement argument|enviroment environment|goverment government|independant independent|occassion occasion|priviledge privilege|recomend recommend|reccomend recommend|recomended recommended|publically publicly|calender calendar|concious conscious|embarass embarrass|foriegn foreign|maintainance maintenance|noticable noticeable|persistant persistent|questionaire questionnaire|succesful successful|succesfully successfully|truely truly|wierd weird|thier their|begining beginning|comittee committee|concensus consensus|experiance experience|paralel parallel|posession possession|refered referred|relevent relevant|tendancy tendency|consistant consistent|apparant apparent|absense absence|accessable accessible|accross across|acording according|agressive aggressive|anual annual|apalling appalling|appearence appearance|assitance assistance|assistent assistant|basicly basically|becomming becoming|benefitting benefiting|brocoli broccoli|buisness business|catagory category|changable changeable|chooseing choosing|collegue colleague|comming coming|commerical commercial|completly completely|concieve conceive|concieved conceived|concientious conscientious|congradulations congratulations|consious conscious|conveniant convenient|decieve deceive|dedicatted dedicated|definitly definitely|dissapear disappear|dissapoint disappoint|discription description|documment document|efficency efficiency|exceded exceeded|excelent excellent|excercise exercise|explaination explanation|fasicnating fascinating|florescent fluorescent|fourty forty|futhermore furthermore|guage gauge|harrass harass|harrassment harassment|imaginery imaginary|immediatly immediately|independance independence|inevitible inevitable|integraty integrity|intresting interesting|irresistable irresistible|knowlege knowledge|lenght length|liason liaison|libary library|managment management|mispell misspell|neice niece|nineth ninth|occurance occurrence|parlaiment parliament|posess possess|prefered preferred|presance presence|promisses promises|recieved received|refering referring|rember remember|requirment requirement|reseach research|resistence resistance|rythm rhythm|seige siege|sieze seize|similiar similar|sincerly sincerely|strenght strength|strugle struggle|suprise surprise|temprature temperature|tommorrow tomorrow|twelth twelfth|unfortunatly unfortunately|vaccuum vacuum|wensday wednesday|withold withhold|writting writing|yeild yield|acheivement achievement|acknowlegement acknowledgement|adressing addressing|analisis analysis|annonymous anonymous|autorship authorship|comparision comparison|demographicss demographics|dillema dilemma|dissapointed disappointed|disseration dissertation|emperical empirical|excists exists|feasability feasibility|focussed focused|impliment implement|interpert interpret|metodology methodology|obsticle obstacle|possibilty possibility|probablitiy probability|probalby probably|procede proceed|recomendation recommendation|reponse response|reserach research|siginificant significant|statment statement|sucess success|sucessful successful|sucessfully successfully|teritory territory|theorectical theoretical|tommorrow tomorrow|transcripton transcription|univeristy university|universtiy university|visable visible|wortwhile worthwhile|irregardless regardless|supposably supposedly|eachother each other|incase in case|infact in fact|atleast at least|aswell as well|theirselves themselves|hisself himself|everytime every time|inorder in order|desparate desperate|happeing happening|ocurred occurred|occuring occurring|posessive possessive|preceeding preceding|proceedure procedure|reoccuring recurring|sence sense|shoudl should|thsi this|taht that|hte the|yuo you|becuase because|beacuse because|becasue because|accomodation accommodation|accomodated accommodated|accross across|advertisment advertisement|analagous analogous|aparent apparent|apparant apparent|arguemnt argument|aritmetic arithmetic|artic article|assumtion assumption|atttribute attribute|beggining beginning|bibliograpy bibliography|calulcation calculation|carachter character|charecter character|comittment commitment|comparsion comparison|complimentery complimentary|conditon condition|conjuction conjunction|criterea criteria|critereon criterion|developement development|dissappearence disappearance|ecconomic economic|enourmous enormous|equiptment equipment|essense essence|examplary exemplary|excersise exercise|existant existent|facinating fascinating|fasion fashion|forseeable foreseeable|foward forward|futher further|gaurantee guarantee|grammer grammar|guidence guidance|hierachy hierarchy|higly highly|hopfully hopefully|hypocracy hypocrisy|identicaly identically|illegitemate illegitimate|immediete immediate|inadeqate inadequate|incidentaly incidentally|inequalty inequality|influencal influential|insistance insistence|intelectual intellectual|interpetation interpretation|interrupttion interruption|literatur literature|neccesarly necessarily|neigbour neighbour|obejct object|obstical obstacle|organistion organisation|orginal original|paralell parallel|particulary particularly|performace performance|permissable permissible|phenomenom phenomenon|photgraph photograph|plaform platform|porblem problem|postion position|preffered preferred|presance presence|primarly primarily|proffesional professional|propoganda propaganda|psycology psychology|pubished published|readible readable|recomendaton recommendation|recurence recurrence|refernce reference|relevence relevance|remeber remember|repetion repetition|replacment replacement|ressource resource|restaraunt restaurant|satisfacory satisfactory|seperately separately|signifance significance|statstics statistics|stratergy strategy|succes success|suplementary supplementary|temporarly temporarily|theoratical theoretical|traditon tradition|transfered transferred|unacceptible unacceptable|undoubtably undoubtedly|unnessesary unnecessary|unpreceeded unprecedented|useage usage|varience variance|whereever wherever|wordl world';
+const MISSP='untill until|wich which|acheive achieve|acheived achieved|beleive believe|beleived believed|neccessary necessary|accomodate accommodate|existance existence|arguement argument|enviroment environment|goverment government|independant independent|occassion occasion|priviledge privilege|recomend recommend|reccomend recommend|recomended recommended|publically publicly|calender calendar|concious conscious|embarass embarrass|foriegn foreign|maintainance maintenance|noticable noticeable|persistant persistent|questionaire questionnaire|succesful successful|succesfully successfully|truely truly|wierd weird|thier their|begining beginning|comittee committee|concensus consensus|experiance experience|paralel parallel|posession possession|refered referred|relevent relevant|tendancy tendency|consistant consistent|apparant apparent|absense absence|accessable accessible|accross across|acording according|agressive aggressive|anual annual|apalling appalling|appearence appearance|assitance assistance|assistent assistant|basicly basically|becomming becoming|benefitting benefiting|brocoli broccoli|buisness business|catagory category|changable changeable|chooseing choosing|collegue colleague|comming coming|commerical commercial|completly completely|concieve conceive|concieved conceived|concientious conscientious|congradulations congratulations|consious conscious|conveniant convenient|decieve deceive|dedicatted dedicated|definitly definitely|dissapear disappear|dissapoint disappoint|discription description|documment document|efficency efficiency|exceded exceeded|excelent excellent|excercise exercise|explaination explanation|fasicnating fascinating|florescent fluorescent|fourty forty|futhermore furthermore|guage gauge|harrass harass|harrassment harassment|imaginery imaginary|immediatly immediately|independance independence|inevitible inevitable|integraty integrity|intresting interesting|irresistable irresistible|knowlege knowledge|lenght length|liason liaison|libary library|managment management|mispell misspell|neice niece|nineth ninth|occurance occurrence|parlaiment parliament|posess possess|prefered preferred|presance presence|promisses promises|recieved received|refering referring|rember remember|requirment requirement|reseach research|resistence resistance|rythm rhythm|seige siege|sieze seize|similiar similar|sincerly sincerely|strenght strength|strugle struggle|suprise surprise|temprature temperature|tommorrow tomorrow|twelth twelfth|unfortunatly unfortunately|vaccuum vacuum|wensday wednesday|withold withhold|writting writing|yeild yield|acheivement achievement|acknowlegement acknowledgement|adressing addressing|analisis analysis|annonymous anonymous|autorship authorship|comparision comparison|demographicss demographics|dillema dilemma|dissapointed disappointed|disseration dissertation|emperical empirical|excists exists|feasability feasibility|focussed focused|impliment implement|interpert interpret|metodology methodology|obsticle obstacle|possibilty possibility|probablitiy probability|probalby probably|procede proceed|recomendation recommendation|reponse response|reserach research|siginificant significant|statment statement|sucess success|sucessful successful|sucessfully successfully|teritory territory|theorectical theoretical|tommorrow tomorrow|transcripton transcription|univeristy university|universtiy university|visable visible|wortwhile worthwhile|irregardless regardless|supposably supposedly|eachother each other|incase in case|infact in fact|atleast at least|aswell as well|theirselves themselves|hisself himself|everytime every time|inorder in order|desparate desperate|happeing happening|ocurred occurred|occuring occurring|posessive possessive|preceeding preceding|proceedure procedure|reoccuring recurring|sence sense|shoudl should|thsi this|taht that|hte the|yuo you|becuase because|beacuse because|becasue because|accomodation accommodation|accomodated accommodated|accross across|advertisment advertisement|analagous analogous|aparent apparent|apparant apparent|arguemnt argument|aritmetic arithmetic|artic article|assumtion assumption|atttribute attribute|beggining beginning|bibliograpy bibliography|calulcation calculation|carachter character|charecter character|comittment commitment|comparsion comparison|complimentery complimentary|conditon condition|conjuction conjunction|criterea criteria|critereon criterion|developement development|dissappearence disappearance|ecconomic economic|enourmous enormous|equiptment equipment|essense essence|examplary exemplary|excersise exercise|existant existent|facinating fascinating|fasion fashion|forseeable foreseeable|foward forward|futher further|gaurantee guarantee|grammer grammar|guidence guidance|hierachy hierarchy|higly highly|hopfully hopefully|hypocracy hypocrisy|identicaly identically|illegitemate illegitimate|immediete immediate|inadeqate inadequate|incidentaly incidentally|inequalty inequality|influencal influential|insistance insistence|intelectual intellectual|interpetation interpretation|interrupttion interruption|literatur literature|neccesarly necessarily|neigbour neighbour|obejct object|obstical obstacle|organistion organisation|orginal original|paralell parallel|particulary particularly|performace performance|permissable permissible|phenomenom phenomenon|photgraph photograph|plaform platform|porblem problem|postion position|preffered preferred|presance presence|primarly primarily|proffesional professional|propoganda propaganda|psycology psychology|pubished published|readible readable|recomendaton recommendation|recurence recurrence|refernce reference|relevence relevance|remeber remember|repetion repetition|replacment replacement|ressource resource|restaraunt restaurant|satisfacory satisfactory|seperately separately|signifance significance|statstics statistics|stratergy strategy|succes success|suplementary supplementary|temporarly temporarily|theoratical theoretical|traditon tradition|transfered transferred|unacceptible unacceptable|undoubtably undoubtedly|unnessesary unnecessary|unpreceeded unprecedented|useage usage|varience variance|whereever wherever|wordl world|resturant restaurant|resturants restaurants|peple people|unerversity university|univercity university';
 /* Apostropheless contractions, restored. Lowercase-only on purpose: "Ill" the
    sentence-starter, "IM" the initialism and "wont"/"shed" the real English
    words must never be touched. A capitalised lapse is rarer than those. */
@@ -15657,7 +15957,7 @@ const SVAGREE=[
  /* plural pronoun or demonstrative, singular verb */
  {re:/\b(we|you|they) was\b/gi,to:'$1 were',cat:'g',label:'Agreement: a plural subject takes "were"'},
  {re:/\b(these|those) was\b/gi,npre:/\b(?:one|each|none|any|either|neither|every one|which|some|all|most|many|few|several|both|part|much)\s+of\s+$/i,to:'$1 were',cat:'g',label:'Agreement: a plural subject takes "were"'},
- {re:/\b(we|they|these|those) is\b/gi,npre:/\b(?:one|each|none|any|either|neither|every one|which|some|all|most|many|few|several|both|part|much)\s+of\s+$/i,to:'$1 are',cat:'g',label:'Agreement: a plural subject takes "are"'},
+ {re:/\b(we|they|these|those) is\b/gi,npre:/\b(?:one|each|none|any|either|neither|every one|which|some|all|most|many|few|several|both|part|much)\s+of\s+$|\b(?:among|amongst|between|of|in|from|with|for|to|at|on|by|like)\s+$/i,to:'$1 are',cat:'g',label:'Agreement: a plural subject takes "are"'},
  {re:/\b(we|you|they) has\b/gi,to:'$1 have',cat:'g',label:'Agreement: a plural subject takes "have"'},
  {re:/\b(we|you|they) doesn'?t\b/gi,to:"$1 don't",cat:'g',label:'Agreement: a plural subject takes "don\u2019t"'},
  /* singular pronoun, plural verb (only forms that are never correct) */
@@ -15667,8 +15967,8 @@ const SVAGREE=[
  /* 7.38: not when the plural noun sits inside a phrase that belongs to an
     earlier subject ("the quality of the results was", "the number of
     participants is") or after "what" ("What Inkwell measures is") */
- {re:/\b(results|findings|participants|respondents|samples|numbers|figures|scores|values|effects|differences|variables|outcomes|measures|children|men|women) was\b/gi,npre:/\b(?:of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:(?:the|these|those|our|their|its|his|her|my|your|all|some|many|such|both|several|other|any|no|most|all\s+the)\s+)?(?:[a-z][\w-]*\s+)?$|\bwhat\s+(?:[\w’']+\s+){0,3}$/i,to:'$1 were',cat:'g',label:'Agreement: a plural noun takes "were"'},
- {re:/\b(results|findings|participants|respondents|samples|numbers|figures|scores|values|effects|differences|variables|outcomes|measures|children|men|women) is\b/gi,npre:/\b(?:of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:(?:the|these|those|our|their|its|his|her|my|your|all|some|many|such|both|several|other|any|no|most|all\s+the)\s+)?(?:[a-z][\w-]*\s+)?$|\bwhat\s+(?:[\w’']+\s+){0,3}$/i,to:'$1 are',cat:'g',label:'Agreement: a plural noun takes "are"'}
+ {re:/\b(results|findings|participants|respondents|samples|numbers|figures|scores|values|effects|differences|variables|outcomes|measures|children|men|women) was\b/gi,npre:/\b(?:[a-z]+ing|to|and|or|of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:[a-z]+\s+){0,3}$|\b(?:[a-z]+ing|to|and|or|of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:(?:the|these|those|our|their|its|his|her|my|your|all|some|many|such|both|several|other|any|no|most|older|younger|older|other|all\s+the)\s+)?(?:[a-z][\w-]*\s+)?$|\bwhat\s+(?:[\w’']+\s+){0,3}$/i,to:'$1 were',cat:'g',label:'Agreement: a plural noun takes "were"'},
+ {re:/\b(results|findings|participants|respondents|samples|numbers|figures|scores|values|effects|differences|variables|outcomes|measures|children|men|women) is\b/gi,npre:/\b(?:[a-z]+ing|to|and|or|of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:[a-z]+\s+){0,3}$|\b(?:[a-z]+ing|to|and|or|of|in|on|for|with|from|about|among|between|by|at|like|than|across|behind|beyond|within|without|under|over|after|before)\s+(?:(?:the|these|those|our|their|its|his|her|my|your|all|some|many|such|both|several|other|any|no|most|older|younger|older|other|all\s+the)\s+)?(?:[a-z][\w-]*\s+)?$|\bwhat\s+(?:[\w’']+\s+){0,3}$/i,to:'$1 are',cat:'g',label:'Agreement: a plural noun takes "are"'}
 ];
 /* ================= FURTHER GRAMMAR: double comparison, pronoun case, faulty predication ================= */
 /* All four are forms that standard writing does not use, so each correction is safe.
@@ -15784,7 +16084,7 @@ const GRAM5=[
    spacing pass. */
 const GRAM6=[
  /* the bare lowercase pronoun and the calendar */
- {re:/\bi\b(?=[\s'’.,!?;:\)]|$)/g,cs:true,to:'I',cat:'g',label:'Capital I'},
+ {re:/\bi\b(?=[\s'’.,!?;:]|$)/g,cs:true,to:'I',cat:'g',label:'Capital I',npre:/[(\[]\s*$/},   /* 7.52: not a list's "(i)" */
  /* 7.49: each with its capital as the fix; "march", "may" and "august"
     are ordinary words too, so only where they stand as a date */
  {re:/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b/g,cs:true,to:m=>m[0].toUpperCase()+m.slice(1),cat:'g',label:'Days of the week carry a capital'},
@@ -17490,7 +17790,7 @@ const GRAM38=[
  /* punctuation spacing: space before punctuation */
  {re:/\s+([,.;:!?])/g,to:'$1',cat:'g',label:'No space before punctuation'},
  {re:/([,;:])(?=[A-Za-z])/g,to:'$1 ',cat:'g',label:'Space after comma or semicolon'},
- {re:/([.])([A-Z][a-z])/g,to:'$1 $2',cat:'g',label:'Space after a period before the next sentence'},
+ /* 7.52: the space after a sentence's stop is the learner library's rule now (learner_core.js, orth): it knows abbreviations, addresses and file names, and gives the capital */
  /* double punctuation cleanup */
  {re:/([.!?])\1{1,}/g,to:'$1',cat:'g',label:'One terminal mark is enough'},
  {re:/,,+/g,to:',',cat:'g',label:'One comma is enough'},
@@ -18312,12 +18612,22 @@ function ruleEdits(t){
    forms, a missing "is", a noun's number, articles and prepositions in fixed
    phrases, words run together, the commas learners leave out. Measured on
    learner essays and on correct text (tools/grammar/README.md). */
+/* 7.52: a correctness note from the libraries takes the place of the clarity
+   and style notes on the same words ("In my opinion big stars": the comma,
+   not only the wordiness note); it yields to another correctness note */
+function inkYield(out,e){const ov=[];for(let i=0;i<out.length;i++){const o=out[i];if((e.start<o.end&&e.end>o.start)||(e.start===e.end&&o.start<=e.start&&o.end>=e.start))ov.push(i);}
+ if(!ov.length)return true;
+ /* an insertion at the head of another note that keeps its first word ("a" before "student", beside "student,"): both stand */
+ const heads=o=>e.start===e.end&&o.start===e.start&&typeof o.fix==='string'&&o.orig&&o.fix.indexOf(String(o.orig).split(/\s/)[0])===0;
+ if(ov.some(i=>out[i].cat==='g'&&!heads(out[i])))return false;
+ if(ov.every(i=>heads(out[i])))return true;
+ for(let k=ov.length-1;k>=0;k--)out.splice(ov[k],1);return true;}
 function learnerCheck(t,ms,out){
  if(typeof INKLRN==='undefined')return;
  let es=[];try{es=INKLRN.check(t);}catch(e){return;}
  for(const e of es){
   if(inMask(e.start,ms))continue;
-  if(out.some(o=>e.start<o.end&&e.end>o.start))continue;
+  if(!inkYield(out,e))continue;
   out.push({start:e.start,end:e.end,orig:e.orig,fix:e.fix,why:e.why,cat:'g',fam:e.fam});}}
 /* 7.50: the gaps (INKGAPS): prepositions, articles, number, verb forms,
    agreement, capitals and morphology the audit found the rules silent on.
@@ -18329,7 +18639,7 @@ function gapsCheck(t,ms,out){
  let es=[];try{es=INKGAPS.check(t);}catch(e){return;}
  for(const e of es){
   if(inMask(e.start,ms))continue;
-  if(out.some(o=>e.start<o.end&&e.end>o.start||(e.start===e.end&&o.start<=e.start&&o.end>=e.start)))continue;
+  if(!inkYield(out,e))continue;
   /* the family's name (pat) is what Your patterns counts; the note's own why teaches the particular */
   out.push({start:e.start,end:e.end,orig:e.orig,fix:e.fix,why:e.why,cat:'g',fam:e.fam,pat:GAPS_PAT[e.fam]});}}
 /* ===== restored card + bubble + accept + undo cluster (regressed away in 6.58) ===== */
@@ -18640,7 +18950,28 @@ const CITE_UNDO=new Map();
 function citeUndoPoint(){pushUndo();const d=inkDoc();if(!d)return;
  CITE_UNDO.set(ed.value,JSON.stringify(d.citeRec||[]));if(CITE_UNDO.size>60)CITE_UNDO.delete(CITE_UNDO.keys().next().value);}
 /* a pattern's name: a long explanation is named by its head ("Comma splice") */
-function statKey(why){why=String(why||'');return why.length>48?why.split(/[:.]/)[0].trim():why;}
+/* 7.52: the pattern a fix is counted under: the gaps' family (pat), or the
+   family the page's and the learner library's own reasons belong to, so Your
+   patterns and One sentence from last time speak of a few families, not of
+   every wording of a rule */
+const PAT_FAMILIES=[
+ ['The verb agrees with its subject',/^Agreement|agrees with its subject|^A plural subject takes|^A singular subject takes|^“He has”|^Verb form$|^“There is” before a singular|^An -ing subject is singular|^A country is singular|^Two subjects joined/],
+ ['Singular or plural after a quantity',/^After “|^After "|^“A lot of”|the plural noun|^“Many” before|^“Much” before|^Singular or plural/],
+ ['A missing article',/^A singular countable noun takes|^A singular count noun takes|^A superlative or an ordinal takes|^A role takes its article|^A missing article/],
+ ['The article: “a” or “an”',/^Article "a" vs "an"|^“an” belongs before|^“a” before a vowel|^These begin with a vowel sound|^Some speakers aspirate/],
+ ['A comma after an opener or between clauses',/^A comma (?:after|before|closes|follows)|^An opening transition takes a comma|^The introductory marker takes its comma|^Comma splice/],
+ ['Capitals',/^Capital|^Capitalise|^A sentence begins with a capital|^Sentence begins lowercase/],
+ ['A word and its preposition',/^[“"][A-Za-z’' ]+ (?:in|on|at|of|for|to|with|from|by|about|into|against|upon)[”"]|^It is "(?:at|in|on) |takes “(?:to|of|on|for|in|at|with|from|by|about)”|^A word and its preposition|^“Into” is one word|^“On the internet”|^“At night”|^“In my opinion”|takes no “about”|takes no preposition/],
+ ['The verb’s form after a modal, “do”, “have” or “to”',/^After “[^”]+” the verb|^Two verbs after|^“Interested in” doing|^“Capable of” doing|^The verb’s form after/],
+ ['One word or two, and the spaces',/^A space follows|is one word$|is written as two words|^"cannot" is one word|^Space after|^Space before|^Missing space|^Two words, not one/]];
+function patFamily(e){if(!e)return '';if(e.pat)return e.pat;const why=String(e.why||'');for(const f of PAT_FAMILIES)if(f[1].test(why))return f[0];return why;}
+/* once: the counts kept under each wording of a rule fold into their families */
+let _statsFolded=false;
+function inkFoldStats(){if(_statsFolded)return;_statsFolded=true;try{if(localStorage.getItem('ink_statsFold')==='752')return;const st=S.stats||{},ex=S.statEx||{},ns={},nx={};
+ for(const k of Object.keys(st)){const f=statKey(patFamily({why:k}));ns[f]=(ns[f]||0)+(st[k]||0);}
+ for(const k of Object.keys(ex)){const f=statKey(patFamily({why:k}));nx[f]=(nx[f]||[]).concat(ex[k]||[]).slice(0,6);}
+ S.stats=ns;S.statEx=nx;SV('stats',ns);SV('statEx',nx);localStorage.setItem('ink_statsFold','752');}catch(e){}}
+function statKey(why){why=String(why||'');return why.length>56?why.split(/[:.]/)[0].trim():why;}
 function bumpStat(why,ex){why=statKey(why);S.stats[why]=(S.stats[why]||0)+1;SV('stats',S.stats);
  /* 7.49: the writer's own slip is kept (six to a pattern) for practice */
  if(ex&&ex.ctx){ex.t=Date.now();const all=S.statEx||{},L=(all[why]||[]).filter(x=>x.ctx!==ex.ctx);L.unshift(ex);all[why]=L.slice(0,6);S.statEx=all;SV('statEx',all);}
@@ -18664,9 +18995,10 @@ function acceptOne(i){const e=EDITS[i];if(!e||typeof e.fix!=='string')return;pus
  const wasFirst=(Object.values(S.stats).reduce((a,b)=>a+b,0)===0);
  const orig=(typeof e.orig==='string'&&e.end>e.start)?e.orig:ed.value.slice(e.start,e.end);
  const ex=statExample(ed.value,e);
+ e._L=lessonForEdit(e,ed.value);   /* 7.52: the lesson is read before the page changes */
  const r=inkSafeReplace(e.start,e.end,orig,e.fix,ed.value.slice(Math.max(0,e.start-40),e.start));
  if(!r){scan();return;}
- bumpStat(e.pat||e.why||'',ex);
+ bumpStat(patFamily(e),ex);
  ed.setSelectionRange(r.e,r.e);afterChange();SND.accept();showUndoChip();
  if(wasFirst)showTip('learn');inkRuleToast(e);clearSel();}
 /* 7.50: The rule after a fix (My way of working, on from the start): the
@@ -18674,7 +19006,7 @@ function acceptOne(i){const e=EDITS[i];if(!e||typeof e.fix!=='string')return;pus
    change itself; nothing to open. Where no lesson fits, the plain receipt. */
 function inkRuleToast(e){
  if(!inkWayOn('rule'))return toast('Accepted ✔');
- let r='';try{const L=lessonFor(e.why||'');r=String(L&&L[0]||'');if(r===e.why)r='';}catch(x){r='';}
+ let r='';try{const L=e._L||lessonForEdit(e);r=String(L&&L[0]||'');if(r===e.why)r='';}catch(x){r='';}
  r=inkRuleLine(r);
  if(!r)return toast('Accepted ✔');
  const chg=(typeof e.orig==='string'&&e.orig.trim()&&typeof e.fix==='string'&&e.fix.trim()&&e.orig.length<40&&e.fix.length<40)?'“'+e.orig.trim()+'” → “'+e.fix.trim()+'”  ·  ':'';
@@ -18737,8 +19069,9 @@ function wbMute(i){const e=EDITS[i];if(!e||!e.wb)return;const w=e.wb;
 function wbUnmute(i){S.muteWords.splice(i,1);SV('muteWords',S.muteWords);WB=null;openModal('rules');scan();}
 function acceptAll(){const es=EDITS.filter(e=>typeof e.fix==='string');if(!es.length)return toast('Nothing to fix');inkAuthMark('f');
  if(es.length>=4)snap('Before Fix all');
- pushUndo();{const t0=ed.value;es.forEach(e=>bumpStat(e.pat||e.why||'',statExample(t0,e)));}let t=ed.value;
- es.slice().sort((a,b)=>b.start-a.start).forEach(e=>{t=t.slice(0,e.start)+e.fix+t.slice(e.end)});
+ pushUndo();{const t0=ed.value;es.forEach(e=>bumpStat(patFamily(e),statExample(t0,e)));}let t=ed.value;
+ /* 7.52: at one place, the longer fix first, then the insertion at its head ("a" before "student,") */
+ es.slice().sort((a,b)=>b.start-a.start||(b.end-b.start)-(a.end-a.start)).forEach(e=>{t=t.slice(0,e.start)+e.fix+t.slice(e.end)});
  ed.value=t;afterChange();SND.fixall();showUndoChip();clearSel();
  const r=+document.getElementById('rhCount').textContent;
  toast(es.length+' fixes applied ✔'+(r>0?' · '+r+' advisory flags remain; Clear dismisses them':''));}
@@ -18768,8 +19101,15 @@ function fillSyn(){
 }
 function hideBubble(){bub.style.display='none';document.getElementById('bubTonesRow').classList.remove('on');}
 
+/* 7.52: a spelling card teaches the word itself (INKSPELL.lesson: the
+   classic words' lines, else the tricky part read off the slip); every
+   other card its rule */
+function lessonForEdit(e,t){try{if(e&&/^Spelling/.test(String(e.why||''))&&typeof e.fix==='string'&&e.fix&&typeof INKSPELL!=='undefined'&&INKSPELL.lesson){const L=INKSPELL.lesson(e.orig,e.fix);if(L)return L;}}catch(x){}
+ /* 7.52: agreement, number and the article teach from the sentence itself (refine_core.js sentenceLesson) */
+ try{if(e&&typeof INKREF!=='undefined'&&INKREF.sentenceLesson){const L=INKREF.sentenceLesson(e,t!=null?t:(typeof ed!=='undefined'?ed.value:''));if(L)return L;}}catch(x){}
+ return lessonFor(e&&e.why||'');}
 function cardHTML(e,i,solo){
- const L=lessonFor(e.why||'');
+ const L=lessonForEdit(e);
  return '<div class="card'+(solo?' solo':'')+'" style="animation-delay:'+Math.min(i*40,300)+'ms">'+
  '<span class="tag t-'+e.cat+'">'+(e.tag||NAMES[e.cat])+'</span>'+
  '<div class="orig'+(e.fix==null&&!e.cut?' keep':'')+'">'+esc(e.orig)+'</div>'+
@@ -18824,6 +19164,7 @@ function inkRuleGate(t,out){
   for(const k in INK_DEMOTE)if(why.indexOf(k)===0)e.cat=INK_DEMOTE[k];
   if(why.indexOf('Sentence begins lowercase')===0){
    const pre=t.slice(Math.max(0,e.start-12),e.start);
+   if(/^[.!?]\s+et\s+al\b/.test(t.slice(e.start,e.start+10)))continue;   /* 7.52: "Parsa. et al." */
    if(INK_ABBR.test(pre)||/\d$/.test(pre)||/\.\.$/.test(pre)||/^\.\s+[a-z]\.[a-z]\./i.test(t.slice(e.start,e.start+8)))continue;  /* i.e. not, A.E.C.C. in, 17. b3 */
    /* 7.47: a genus shortened to its capital ("species-P. vivax", "E. coli"),
       and a name that begins in lower case ("al-Kīt Kāt", "de Beauvoir",
@@ -18831,7 +19172,9 @@ function inkRuleGate(t,out){
    if(/(?:^|[^A-Za-z])[A-Z]$/.test(pre)||/^[.!?]\s+(?:al-|el-|ad-|ibn |de |du |da |di |van |von |le |la |bell hooks)/.test(t.slice(e.start,e.start+14)))continue;}
   if(/^Capital(ise the pronoun)? I/.test(why)){
    const i=t.indexOf('i',e.start);if(i<0)continue;
-   if(L(t[i-1])||L(t[i+1])||/^\.e\./i.test(t.slice(i+1,i+4))||/^\.$/.test(t[i+1]||'')&&/[a-z]/i.test(t[i+2]||''))continue;}
+   if(/[^\x00-\x7F]/.test(t.slice(Math.max(0,i-14),i+14)))continue;   /* 7.52: a word of another language beside it ("nišan saman i bithe") */
+   /* 7.52: an apostrophe after the i is its contraction ("i'm", "i've"), not a word around it */
+   if(L(t[i-1])||(L(t[i+1])&&!/^['’](?:m|ve|ll|d)\b/.test(t.slice(i+1,i+4)))||/^\.e\./i.test(t.slice(i+1,i+4))||/^\.$/.test(t[i+1]||'')&&/[a-z]/i.test(t[i+2]||''))continue;}
   if(why.indexOf('“an” belongs before vowel sounds only')===0){
    const w=(o.split(/\s+/)[1]||'');
    if(INK_VOWEL_LETTER.test(w)||INK_SILENT_H.test(w)||L(t[e.start-1]))continue;}
@@ -18848,7 +19191,7 @@ function inkRuleGate(t,out){
   if(why.indexOf('Space after a period before the next sentence')===0){
    if(!/^\.[A-Z][a-z]/.test(o)||t[e.start-1]==='.'||/(?:^|[\s(])[A-Z]$/.test(t.slice(Math.max(0,e.start-2),e.start))||/(www|https?:|\/)\S*$/.test(before))continue;}
   if(why.indexOf('Hyphenate a compound modifier')===0&&(!INK_DET.test(before)||INK_FUNC_NEXT.test(after)))continue;
-  if((why.indexOf('Doubled word')===0||why.indexOf('Repeated word')===0)&&/^[A-Z]/.test(o))continue;
+  if((why.indexOf('Doubled word')===0||why.indexOf('Repeated word')===0)&&(/^[A-Z]/.test(o)||/^[a-z]+\s+[A-Z]/.test(o)))continue;   /* 7.52: "in the The Sanitary…": a title's The */
   /* 7.47: a clause that says what the noun is ("the NHS’s ethos, that each
      life is of equal value") takes its comma; "that’s" is the pronoun */
   if(why.indexOf('“Which” carries the comma')===0&&(/^[’']s\b/.test(after)||/\b(?:ethos|idea|ideas|view|views|belief|beliefs|notion|claim|fact|principle|principles|assumption|hypothesis|argument|conviction|premise|thesis|proposition|assertion|doctrine|axiom|maxim|motto|sense|hope|fear|concern|possibility|insight|conclusion|suggestion|rule|condition|requirement|expectation|proviso|caveat|reminder|lesson|message|point|observation|thought|feeling|impression|understanding|recognition|realisation|realization|intuition|awareness|evidence|news|report|theory|position|stance|commitment|promise|warning|question|problem|paradox|dilemma|implication|presumption|presupposition|tenet|creed|dictum|view)\s*,\s*that$/i.test(o)))continue;
@@ -21368,7 +21711,11 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest('#hovFix')&&!ed.c
 
 /* undo chip: the one-press way back, shown after any accepted fix */
 let undoChipT=null;
-function showUndoChip(){const c=document.getElementById('undoChip');c.style.display='inline-flex';
+/* 7.52: one receipt at the foot. The chip shows where the message shows,
+   never over the shelf's button; when a message follows at once, Undo
+   rides the message and the chip stands down (toast). */
+var UNDO_AT=0;
+function showUndoChip(){const c=document.getElementById('undoChip');UNDO_AT=Date.now();c.style.display='inline-flex';
  clearTimeout(undoChipT);undoChipT=setTimeout(()=>{c.style.display='none';},5200);}
 
 /* the Grammarly motion we were missing: tap a coloured line to open its suggestion */
@@ -23515,7 +23862,7 @@ function openModalDo(which){
  [['Write','Anything. The rules engine underlines as you type; nothing leaves this device.'],
   ['Choose a register','Casual relaxes style flags; Professional is the working default; Creative adds fiction craft (dialogue punctuation, filter words, borrowed images); Scholarly adds the doctoral pack and protects your citations.'],
   ['Correct deeply','✔ Correct runs the full offline rules engine: spelling, agreement, confusables, punctuation mechanics, redundancy, wordiness, nominalisations, and the doctoral pack. A local model, if you ever add one (Studio ▸ ⚙), layers on top. It is never required, and the desk is complete without it.'],
-  ['Learn as you go','Cards carry a Learn ▸ lesson. Patterns turns accepted fixes into your syllabus.'],
+  ['Learn as you go','Cards carry a Learn ▸ lesson, and after an accepted fix the line at the foot says the rule in a breath. Patterns turns accepted fixes into your syllabus, by family, with practice from your own sentences; once a day, one sentence from last time comes back to mend from memory (Studio ▸ 🧩 My way of working).'],
   ['Think with Socrat','🎓 Socrat questions you one step at a time; answers land in your Brainstorm doc.'],
   ['Read the structure','🔬 Deep read checks paragraphs, signposts and citation coverage, and can write margin notes onto the page.'],
   ['Check and keep the apparatus','📚 References checks citations both directions, flags duplicates and missing years, edits entries in place, and adds new ones by form.'],
@@ -23924,7 +24271,7 @@ function tourQ(sel){try{return document.querySelector(sel);}catch(e){return null
 function tourEditIndex(re){return EDITS.findIndex(e=>re.test((e.why||'')+' '+(e.orig||'')));}
 function tourMenu(name){hideMenu();const b=[...document.querySelectorAll('.menuBtn,button')].find(x=>new RegExp("showMenu\\(event,'"+name+"'\\)").test(x.getAttribute('onclick')||''));
  if(b)showMenu({stopPropagation(){},target:b},name);return '#menu';}
-function tourCloseLayers(){try{hideMenu();}catch(e){}try{if(document.getElementById('modal').style.display==='flex')closeModal();}catch(e){}
+function tourCloseLayers(){try{hideMenu();}catch(e){}try{tourToastDown();}catch(e){}try{if(document.getElementById('modal').style.display==='flex')closeModal();}catch(e){}
  try{if(ALTMODE)closeAlts();}catch(e){}try{document.querySelectorAll('.sticky-card-menu-back,.sticky-panel-back').forEach(x=>x.remove());}catch(e){}}
 function tourStage(want){try{if(want!=='tabula'&&document.getElementById('tabStageFrame'))closeTabulaStage();}catch(e){}
  try{if(want!=='scriba')closeAppStage('scriba');}catch(e){}try{if(want!=='fontes')closeAppStage('fontes');}catch(e){}}
@@ -23943,7 +24290,7 @@ const TOURCH={
  'The coach':{tease:'The tests a good supervisor would run on a page.',close:'The coach asks the questions an examiner will ask, while there is still time to answer them.'},
  'Sources':{tease:'Citations, footnotes, and your library of sources.',close:'Your sources live in one place, and every citation comes from there.'},
  'Your documents':{tease:'Opening, outlining, starting, and keeping your work safe.',close:'Your library is yours, and Inkwell keeps it safe by itself: File, Earlier copies brings back any earlier day.'},
- 'Focus':{tease:'The water clock, a quieter desk, and settings for your senses.',close:'The desk can be as quiet as you need it to be, and the clock keeps time for you.'},
+ 'Focus':{tease:'The water clock, a quieter desk, your senses, and learning as you go.',close:'The desk can be as quiet as you need it to be. The clock keeps time for you, and the rules arrive one breath at a time.'},
  'Notes':{tease:'Schedae, and notes you pin to the desk.',close:'A stray thought has a place to wait now, and the page keeps your place.'},
  'The rooms':{tease:'Tabula, Scriba and Fontes, the three rooms off the desk.',close:'Three rooms, one desk: the work moves freely among them.'},
  'Studio':{tease:'Your rules, your voice, the engines, and the look of the desk.',close:'Studio is where the desk becomes yours.'},
@@ -23972,8 +24319,11 @@ const TOUR=[
  {chap:'Correcting',sub:'Opening a suggestion',spot:'#cards',go:()=>{const i=tourEditIndex(/Agreement|results was/);if(i>=0){EXPID=i;CARDSIG='';renderCards();try{locate(i);}catch(e){}try{hideBubble();}catch(e){}}},
   t:'▾ Open a suggestion',b:'We have opened one. A card gives the fix, the reason, and a short lesson. Read the lesson once; it is the reason the slip will not come back.',
   tip:'A verb agrees with its subject, even when other words sit between them: “The list of results is long.”'},
- {chap:'Correcting',spot:'#paper',go:()=>{const i=tourEditIndex(/Agreement|results was/),e=EDITS[i];if(e&&ed.value.slice(e.start,e.end)===e.orig)acceptOne(i);},
+ {chap:'Correcting',spot:'#paper',go:()=>{const i=tourEditIndex(/Agreement|results was/),e=EDITS[i];if(e&&ed.value.slice(e.start,e.end)===e.orig){window.__tourAcc={why:e.why,orig:e.orig,fix:e.fix};acceptOne(i);}},
   t:'✓ Accept it',b:'We accepted it, and the page changed: “The results were clear.” The row has left the list. Undo puts it back: ↺ in the toolbar, or Ctrl+Z.'},
+ {chap:'Correcting',spot:'#toast',go:()=>tourRuleToast(),
+  t:'The rule in a breath',b:'The line at the foot took the fix and the rule behind it: what changed, and why, in one sentence. It stays five seconds and goes, so there is nothing to open and nothing to study. The same rule waits under Learn ▸ on every card for when you want it.',
+  tip:'This is The rule after a fix, under Learning as you go in My way of working. It is on from the start, and a switch turns it off.'},
  {chap:'Correcting',sub:'Spelling',spot:'#cards',go:()=>{const i=tourEditIndex(/^Spelling.*alot|alot/);if(i>=0){EXPID=i;CARDSIG='';renderCards();}},
   t:'🔤 Spelling',b:'Spelling is checked against a dictionary of British, American and Canadian words, on this device. A word it does not know can be added to your own dictionary from its card.',
   tip:'“A lot” is always two words; “alot” is one of the commonest slips in English.'},
@@ -24000,7 +24350,8 @@ const TOUR=[
   t:'🎛 Instruments',b:'The Instruments tab reads the page back to you: a writing mark on the UK or US scale, formality, tone, and the rhythm of your sentence lengths.',
   tip:'Good prose varies its sentence lengths. A row of long bars in Rhythm is a cue to break one up.'},
  {chap:'Clarity and style',spot:'#patList',go:()=>setRTab('instr'),
-  t:'Your patterns',b:'Every fix you accept is counted. Your commonest slips become your syllabus, each with a short lesson. Mastery is the count going down to zero.'},
+  t:'Your patterns',b:'Every fix you accept is counted by the rule behind it. Your commonest slips become your syllabus, each with its lesson and with practice from your own sentences, as you first wrote them. Mastery is the count going down to zero.',
+  tip:'Practise with your own sentences ▸ shows each slip as you wrote it and asks what should stand there. The lesson answers.'},
  {chap:'Rewriting and drafting',sub:'Rewrite',spot:'#menu',go:()=>{setRTab('sugg');tourSelect('Due to the fact that the evidence is strong, the team made a decision to continue.');tourMenu('rewrite');},
   t:'↻ Rewrite',b:'Select a passage, then open Rewrite. We have selected a wordy sentence on the sample page. The first group rewrites the selection; the presets give paragraph styles; the last item rewrites it your way, from your own prompt.'},
  {chap:'Rewriting and drafting',sub:'An offline rewrite',spot:'#altCard',go:()=>{hideMenu();tourSelect('Due to the fact that the evidence is strong, the team made a decision to continue.');rewrite('concise');try{hideBubble();}catch(e){}},
@@ -24037,6 +24388,9 @@ const TOUR=[
   t:'« » Fold the shelves',b:'The « and » buttons fold the side shelves away, and the page widens. Press them again, or the labels at the edge, to bring them back.'},
  {chap:'Focus',sub:'Your senses',spot:'#menu',go:()=>tourMenu('studio'),
   t:'Readable type, motion and sound',b:'In Studio: Readable type sets larger, more open type; Motion calms or stops animation; Soundscape turns soft sounds on or off; 1× keeps suggestions to one at a time.'},
+ {chap:'Focus',sub:'Learning as you go',spot:'#modalBody .iw-sec[data-sec="rule"]',go:()=>{hideMenu();openModal('myway');},
+  t:'🧩 Learning as you go',b:'My way of working holds small supports for focus, for finding your place again, and for comfort, and two for learning without a lesson. The rule after a fix is the line you saw at the foot. One sentence from last time brings back, once a day, a slip you mended on an earlier day, as you first wrote it, to mend from memory in one go, or to leave for another day.',
+  tip:'Both are on from the start. Nothing is scored, and nothing leaves this device: the sentences are your own, kept here.'},
  {chap:'Notes',sub:'Schedae',spot:'#scheFab',go:()=>hideMenu(),
   t:'✎ Schedae',b:'The round pen button is Schedae, your notes. Press it to jot a thought without leaving the page. It can be dragged along the edge of the desk.'},
  {chap:'Notes',sub:'A pinned note',spot:'.sticky-note[data-sn-id^="sn-tour-"]',go:()=>tourNote(),
@@ -24077,6 +24431,12 @@ function tourSpot(sel){tourClearSpot();if(!sel)return null;let tries=0;const gen
   tourPlace();return true;};
  if(!ring())(function retry(){if(tries++>14||ring())return;setTimeout(retry,120);})();}
 function tourSampleReset(){const d=S.docs.find(x=>x.id===TOUR_SAMPLE_ID);if(!d||d.text===TOUR_SAMPLE)return;d.text=TOUR_SAMPLE;if(S.active===TOUR_SAMPLE_ID){ed.value=TOUR_SAMPLE;try{afterChange();}catch(e){scan();}}}
+/* 7.52: the rule in a breath, held while its card is up (the desk itself shows it for five seconds) */
+function tourRuleToast(){const e=window.__tourAcc||{why:'',orig:'results was',fix:'results were'};
+ let r='';try{const L=lessonForEdit(e);r=String(L&&L[0]||'');if(r===e.why)r='';}catch(x){r='';}
+ r=inkRuleLine(r)||'A verb agrees with its subject, even when other words sit between them.';
+ toast('Accepted ✔  ·  “'+String(e.orig||'').trim()+'” → “'+String(e.fix||'').trim()+'”  ·  '+r,120000);const t=document.getElementById('toast');if(t)t._tour=true;}
+function tourToastDown(){const t=document.getElementById('toast');if(t&&t._tour){t._tour=false;clearTimeout(t._t);t.style.display='none';}}
 function tourSampleOpen(){
  if(!TOURSAVE)return;
  if(!S.docs.some(d=>d.id===TOUR_SAMPLE_ID))S.docs.unshift({id:TOUR_SAMPLE_ID,title:'Tour sample (removed after the tour)',text:TOUR_SAMPLE,ts:Date.now(),baseWords:0,tour:true});
@@ -24120,6 +24480,7 @@ function tourRender(){
  if(!tourOn)return;const s=TOUR[TOURI];SV('tourAt',TOURI);
  /* every card after the welcome works on the sample page, whatever was opened meanwhile */
  if(TOURI>=1)tourSampleOpen();
+ if(s.spot!=='#toast')tourToastDown();
  try{if(s.go)s.go();}catch(e){}
  const card=tourCard(),b=tourChapBounds(TOURI),sub=tourSubFor(TOURI);
  tourTop(card,s.chap+(sub&&sub!==s.chap?' · '+sub:'')+' · '+b.pos+' of '+b.n);
@@ -24205,6 +24566,8 @@ function toast(msg,ms){const t=document.getElementById('toast');
  /* 7.51: the receipt word ("Accepted ✔", "Applied ✔") in the cards' brass, the rest in ink */
  const m=/^((?:Accepted|Applied|Undone|Saved)\s*✔)(\s+·\s+)([\s\S]+)$/.exec(String(msg));
  if(m)t.innerHTML='<b class="tLead">'+esc(m[1])+'</b>'+esc(m[2])+esc(m[3]);else t.textContent=msg;
+ if(Date.now()-UNDO_AT<600){const c=document.getElementById('undoChip');if(c)c.style.display='none';
+  const u=document.createElement('button');u.type='button';u.className='tUndo';u.textContent='Undo';u.onclick=function(ev){ev.stopPropagation();t.style.display='none';undo();};t.appendChild(u);ms=Math.max(ms||0,5200);}
  t.style.display='block';
  clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms||2600);}
 
@@ -24222,6 +24585,7 @@ ed.addEventListener('select',updateStats);
    behind an unwired door. If anything throws, the console says what, and the
    desk itself is still reachable. */
 function renderPatterns(){
+ inkFoldStats();
  /* the syllabus the app keeps: which lessons your accepted fixes keep asking
     for, with the lesson itself attached so the pattern IS the teaching */
  var el=document.getElementById('patList');if(!el)return;
@@ -24253,11 +24617,14 @@ let PATP=null;
 function patCheck(i){if(!PATP)return;const x=PATP.ex[i],inp=document.getElementById('pp'+i),out=document.getElementById('ppr'+i);if(!x||!inp||!out)return;
  const n=v=>String(v).replace(/\s+/g,' ').trim(),got=n(inp.value),want=n(x.fix);
  if(!got){inp.focus();return;}
- if(got===want||(x.alt||[]).some(a=>n(a)===got)){out.innerHTML='<span style="color:#2e7d4f">\u2714 Yes: \u201c'+esc(want)+'\u201d.</span>';
+ /* 7.52: a spelling practice says the word's own lesson with the answer */
+ const spl=(function(){try{if(/^Spelling/.test(PATP.why)&&typeof INKSPELL!=='undefined'&&INKSPELL.lesson){const L=INKSPELL.lesson(x.ctx.slice(x.at,x.at+x.len),want);return L?' '+esc(L[0]):'';}
+  if(typeof INKREF!=='undefined'&&INKREF.sentenceLesson){const L=INKREF.sentenceLesson({why:PATP.why,pat:PATP.why,orig:x.ctx.slice(x.at,x.at+x.len),fix:want,start:x.at,end:x.at+x.len},x.ctx);return L?' '+esc(L[0]):'';}}catch(e){}return '';})();
+ if(got===want||(x.alt||[]).some(a=>n(a)===got)){out.innerHTML='<span style="color:#2e7d4f">\u2714 Yes: \u201c'+esc(want)+'\u201d.</span>'+spl;
   if(!x.done){x.done=true;PATP.ok++;
    /* each sentence mended here counts one off the pattern: the number going to zero is the mastery */
    if(S.stats[PATP.why]>0){S.stats[PATP.why]--;SV('stats',S.stats);renderPatterns();}}}
- else out.innerHTML='<span style="color:#b03a2e">Not quite.</span> The page took \u201c'+esc(want)+'\u201d'+(got.toLowerCase()===want.toLowerCase()?' (look at the capital letters)':'')+'.';}
+ else out.innerHTML='<span style="color:#b03a2e">Not quite.</span> The page took \u201c'+esc(want)+'\u201d'+(got.toLowerCase()===want.toLowerCase()?' (look at the capital letters)':'')+'.'+spl;}
 (function boot(){
  /* 6.57: every phase runs in its own guard. A fault names itself in the
     footer instead of quietly stranding everything after it. */
