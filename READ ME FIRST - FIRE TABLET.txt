@@ -1,7 +1,7 @@
-INKWELL 7.53 FOR THE FIRE TABLET (ANDROID)
+INKWELL 7.56 FOR THE FIRE TABLET (ANDROID)
 ==========================================
 
-THIS PACKAGE HOLDS: Inkwell-7.53-build1.apk, the app itself, built and
+THIS PACKAGE HOLDS: Inkwell-7.56-build1.apk, the app itself, built and
 signed with Inkwell's own key, so it installs over the Inkwell already on
 the tablet and keeps your documents.
 NOT FOR: iPhone or iPad (an iPhone or iPad cannot open an .apk file).
@@ -20,7 +20,7 @@ INSTALL ON THE FIRE TABLET BY USB
 4. Copy the .apk into the tablet's "Download" folder.
 5. On the tablet: open Files, then Downloads, tap the .apk, then Install
    (or Update).
-6. Open Inkwell. Look for "v7.53" beside the date at the top.
+6. Open Inkwell. Look for "v7.56" beside the date at the top.
 
 
 YOUR DOCUMENTS
@@ -33,6 +33,16 @@ YOUR DOCUMENTS
   To move documents to another device: File, Move the library to another
   device.
 
+
+NEW IN 7.56
+-----------
+- Inkwell's own Author Studio, at the head of its Studio menu: The page
+  (any part of the top bar or the desk: rewrite, copy, cut, paste, delete,
+  move, add your own words after it, or change its look in ink, gold, wax
+  red or soft ink), Changes (Take back, Undo) and Versions, with Day and
+  Night looks of its own. Its changes are kept on the tablet as data; your
+  documents and words are never changed.
+- From 7.55: the door of the third design.
 
 NEW IN 7.53
 -----------

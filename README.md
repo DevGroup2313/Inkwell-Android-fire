@@ -1,13 +1,13 @@
-Inkwell 7.53 for the Fire tablet (Android)
+Inkwell 7.56 for the Fire tablet (Android)
 ==========================================
 
 WHAT IS HERE
 ------------
-- Releases: the ready-made 7.53 APK, built by GitHub from this kit ("Inkwell 7.53"). Download it and
+- Releases: the ready-made 7.56 APK, built by GitHub from this kit ("Inkwell 7.56"). Download it and
   follow "READ ME FIRST - FIRE TABLET.txt". See THE SIGNING KEY below for when it installs over the
   Inkwell already on the tablet.
 - builds/: the ready-made 7.52 APK, made in October and signed with Inkwell's own key, so it installs
-  over the Inkwell already on the tablet and keeps your documents. A 7.53 APK was not made here this time.
+  over the Inkwell already on the tablet and keeps your documents. No later APK was made here.
 - The build kit: the same files GitHub Actions builds from
   (.github/workflows/build-apk.yml). A push to main builds again
   and publishes the result as a release of this repository.
@@ -15,8 +15,14 @@ WHAT IS HERE
 - INKWELL_HANDOFF_v7p*.txt: the notes from each version, newest last.
 - LICENCE.txt: all rights reserved; no licence is granted.
 
-Look for "v7.53" beside the date at the top of Inkwell to know this
+Look for "v7.56" beside the date at the top of Inkwell to know this
 version is running.
+
+New in 7.56: Inkwell's own Author Studio, at the head of its Studio menu. The page (any part of the top bar or the desk:
+rewrite, copy, cut, paste, delete, move, add your own words after it, or change its look in ink, gold, wax red or soft ink),
+Changes (Take back, Undo) and Versions, with Day and Night looks of its own. Its changes are kept on the tablet as data; your
+documents, words, outline, suggestions and fields are never changed. 7.55 brought the door of the third design. The page is
+the very one of Inkwell 7.56 for the Mac and for Windows (7.54 and 7.55 otherwise changed only the computers' programs).
 
 New in 7.53: the sticky notes gain four papers, Clavis's Hydrangea, Orchid, Lilac grey and Wisteria,
 each with its own deep night; Gilt's night is now Clavis's champagne taupe. The other papers are
