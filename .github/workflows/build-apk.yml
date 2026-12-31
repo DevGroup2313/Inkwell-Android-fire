@@ -122,7 +122,7 @@ jobs:
       - name: Keep the APK with this run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2, runs on Node.js 24
         with:
-          name: Inkwell-APK
+          name: inkwell-fire-tablet
           path: ${{ env.PROJECT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
 
@@ -133,14 +133,40 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # 7.57, the owner's rule of 29 December 2026 ("Every app downloads the same way"): the newest build for each device is
+          # the release marked the latest, named "Inkwell <version> for <device> (<date>)", with its install steps in its notes, under a
+          # tag that never changes (so one link always gives the newest); each build also keeps its own release; this page's
+          # summary gives the direct link and the Releases page.
+          day="$(date -u '+%e %B %Y' | sed 's/^ *//')"
           tag="build-${{ github.run_number }}"
-          title="Inkwell ${INKWELL_VERSION} (build ${{ github.run_number }})"
+          title="Inkwell ${INKWELL_VERSION} for Fire tablet, build ${{ github.run_number }} (${day})"
           notes="To install on the Fire tablet by USB: download the .apk under Assets on your computer, connect the tablet with its cable, and copy the file into the tablet's Download folder. On the tablet, open the Files app, tap the file, then Install. Each build installs over the previous one and keeps your documents. Built from commit ${{ github.sha }}."
+          case "$APK_NAME" in *-TESTKEY.apk) key="GitHub signed it with Android's test key: it installs on a tablet with no Inkwell, or over an earlier Inkwell from these releases, and keeps your documents; Android refuses it over an Inkwell signed with Inkwell's own key (see THE SIGNING KEY in README.md).";; *) key="It is signed with Inkwell's own key, so it installs over the Inkwell already on the tablet and keeps your documents.";; esac
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$APK_NAME" --clobber
           else
-            gh release create "$tag" "$APK_NAME" --target "${{ github.sha }}" --title "$title" --notes "$notes"
+            gh release create "$tag" "$APK_NAME" --target "${{ github.sha }}" --title "$title" --notes "$notes $key"
           fi
+          latest="inkwell-fire-tablet"; stable="Inkwell-Fire-Tablet.apk"
+          cp "$APK_NAME" "$stable"
+          ltitle="Inkwell ${INKWELL_VERSION} for Fire tablet (${day})"
+          lnotes="The newest Inkwell for the Fire tablet, ${INKWELL_VERSION} (build ${{ github.run_number }}): ${stable}. On the tablet, open this page in Silk, tap ${stable} and then Install (allow Silk or Files to install apps when asked). ${notes} ${key} Every build also keeps its own release (build-N)."
+          if gh release view "$latest" >/dev/null 2>&1; then
+            gh release upload "$latest" "$stable" --clobber
+          else
+            gh release create "$latest" "$stable" --target "${{ github.sha }}" --title "$ltitle" --notes "$lnotes"
+          fi
+          gh release edit "$latest" --title "$ltitle" --notes "$lnotes"
+          rid="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${latest}" --jq .id)"
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${rid}" -f make_latest=true >/dev/null
+          {
+            echo "### Inkwell ${INKWELL_VERSION} for Fire tablet (${day})"
+            echo "- Download the newest: [${stable}](https://github.com/${GITHUB_REPOSITORY}/releases/download/${latest}/${stable}) (the release \"${ltitle}\", marked the latest)"
+            echo "- This build's own release: [${title}](https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag})"
+            echo "- Every build: [the Releases page](https://github.com/${GITHUB_REPOSITORY}/releases)"
+            echo "- Under Artifacts on this page: inkwell-fire-tablet"
+            echo "- ${key}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the build log, pass or fail
         if: always()

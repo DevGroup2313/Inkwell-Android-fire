@@ -1,9 +1,13 @@
-INKWELL 7.56 FOR THE FIRE TABLET (ANDROID)
+INKWELL 7.57 FOR THE FIRE TABLET (ANDROID)
 ==========================================
 
-THIS PACKAGE HOLDS: Inkwell-7.56-build1.apk, the app itself, built and
-signed with Inkwell's own key, so it installs over the Inkwell already on
-the tablet and keeps your documents.
+THE APP: Inkwell-Fire-Tablet.apk, always the newest, at
+https://github.com/DevGroup2313/Inkwell-Android-fire/releases/download/inkwell-fire-tablet/Inkwell-Fire-Tablet.apk
+(the release marked the latest, "Inkwell <version> for Fire tablet (<date>)"). GitHub signs it with
+Android's test key: it installs on a tablet with no Inkwell, or over an earlier Inkwell from these
+releases, and keeps your documents; Android refuses it over an Inkwell signed with Inkwell's own key
+(see THE SIGNING KEY in README.md). On the tablet itself, open the link in Silk and tap Install; or
+follow the steps below from a computer (step 1 is then: download the .apk).
 NOT FOR: iPhone or iPad (an iPhone or iPad cannot open an .apk file).
 
 
@@ -20,7 +24,7 @@ INSTALL ON THE FIRE TABLET BY USB
 4. Copy the .apk into the tablet's "Download" folder.
 5. On the tablet: open Files, then Downloads, tap the .apk, then Install
    (or Update).
-6. Open Inkwell. Look for "v7.56" beside the date at the top.
+6. Open Inkwell. Look for "v7.57" beside the date at the top.
 
 
 YOUR DOCUMENTS
@@ -33,6 +37,13 @@ YOUR DOCUMENTS
   To move documents to another device: File, Move the library to another
   device.
 
+
+NEW IN 7.57
+-----------
+- Tabula no longer flashes a pale band at the foot of the page while you type, by Day or by Night; its sheets follow a
+  change of theme at once, and the line above the page is easier to read by Day. The Guide's "This copy" says again that
+  the text is the author's (from 7.54 to 7.56 it said the text had been changed, because those pages were changed after
+  their fingerprint was written).
 
 NEW IN 7.56
 -----------
