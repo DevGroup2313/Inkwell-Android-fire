@@ -1,9 +1,13 @@
-INKWELL 7.52 FOR THE FIRE TABLET (ANDROID)
+INKWELL 7.57 FOR THE FIRE TABLET (ANDROID)
 ==========================================
 
-THIS PACKAGE HOLDS: Inkwell-7.52-build1.apk, the app itself, built and
-signed with Inkwell's own key, so it installs over the Inkwell already on
-the tablet and keeps your documents.
+THE APP: Inkwell-Fire-Tablet.apk, always the newest, at
+https://github.com/DevGroup2313/Inkwell-Android-fire/releases/download/inkwell-fire-tablet/Inkwell-Fire-Tablet.apk
+(the release marked the latest, "Inkwell <version> for Fire tablet (<date>)"). GitHub signs it with
+Android's test key: it installs on a tablet with no Inkwell, or over an earlier Inkwell from these
+releases, and keeps your documents; Android refuses it over an Inkwell signed with Inkwell's own key
+(see THE SIGNING KEY in README.md). On the tablet itself, open the link in Silk and tap Install; or
+follow the steps below from a computer (step 1 is then: download the .apk).
 NOT FOR: iPhone or iPad (an iPhone or iPad cannot open an .apk file).
 
 
@@ -20,7 +24,7 @@ INSTALL ON THE FIRE TABLET BY USB
 4. Copy the .apk into the tablet's "Download" folder.
 5. On the tablet: open Files, then Downloads, tap the .apk, then Install
    (or Update).
-6. Open Inkwell. Look for "v7.52" beside the date at the top.
+6. Open Inkwell. Look for "v7.57" beside the date at the top.
 
 
 YOUR DOCUMENTS
@@ -33,6 +37,36 @@ YOUR DOCUMENTS
   To move documents to another device: File, Move the library to another
   device.
 
+
+NEW IN 7.57
+-----------
+- Tabula no longer flashes a pale band at the foot of the page while you type, by Day or by Night; its sheets follow a
+  change of theme at once, and the line above the page is easier to read by Day. The Guide's "This copy" says again that
+  the text is the author's (from 7.54 to 7.56 it said the text had been changed, because those pages were changed after
+  their fingerprint was written).
+
+NEW IN 7.56
+-----------
+- Inkwell's own Author Studio, at the head of its Studio menu: The page
+  (any part of the top bar or the desk: rewrite, copy, cut, paste, delete,
+  move, add your own words after it, or change its look in ink, gold, wax
+  red or soft ink), Changes (Take back, Undo) and Versions, with Day and
+  Night looks of its own. Its changes are kept on the tablet as data; your
+  documents and words are never changed.
+- From 7.55: the door of the third design.
+
+NEW IN 7.53
+-----------
+- The sticky notes: four new papers, the wisteria shades the family's
+  notes now share (Hydrangea, Orchid, Lilac grey and Wisteria), each with
+  its own deep night, and the swatches in two rows. Gilt keeps its day
+  shade and turns a champagne taupe by night in place of the old brass.
+- The comma after an opening time phrase before any subject ("One day
+  Penny discovered"); the comma after "and" before an aside a comma
+  already closes; a verb joined by "and" keeping the tense of the verb
+  before it ("went with Ana and give her" to "gave"). Your patterns gives
+  tense its own family.
+  See INKWELL_HANDOFF_v7p53.txt.
 
 NEW IN 7.52
 -----------
