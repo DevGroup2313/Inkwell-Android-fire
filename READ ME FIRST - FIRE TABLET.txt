@@ -1,4 +1,4 @@
-INKWELL 7.57 FOR THE FIRE TABLET (ANDROID)
+INKWELL 7.58 FOR THE FIRE TABLET (ANDROID)
 ==========================================
 
 THE APP: Inkwell-Fire-Tablet.apk, always the newest, at
@@ -24,7 +24,7 @@ INSTALL ON THE FIRE TABLET BY USB
 4. Copy the .apk into the tablet's "Download" folder.
 5. On the tablet: open Files, then Downloads, tap the .apk, then Install
    (or Update).
-6. Open Inkwell. Look for "v7.57" beside the date at the top.
+6. Open Inkwell. Look for "v7.58" beside the date at the top.
 
 
 YOUR DOCUMENTS
@@ -37,6 +37,9 @@ YOUR DOCUMENTS
   To move documents to another device: File, Move the library to another
   device.
 
+
+NEW IN 7.58
+Inkwell's icon is a little bigger on the Mac's dock and desktop, the Windows desktop and the Fire tablet's home screen, so it stands as large as the family's other apps; its seal and its colours are as they were.
 
 NEW IN 7.57
 -----------
