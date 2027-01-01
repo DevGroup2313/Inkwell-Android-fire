@@ -1,0 +1,35 @@
+INKWELL v7.58: HANDOFF NOTES
+============================
+Date: 1 January 2027. Read INKWELL_HANDOFF_v7p57.txt and the earlier notes for everything before.
+
+7.58 is committed on the branch claude/tender-fermat-3f415n of Inkwell-Mac-Mini, Inwell-Mac-Intel, Inkwell-Windows and
+Inkwell-Android-fire, made from 7.57 as released (the same page in all five copies). The Intel Mac's repository was brought to 7.58
+about twenty minutes after the other three.
+
+WHY 7.58
+--------
+The owner's words (1 January 2027): "please make the Inkwell logo slightly bigger on my devices screens, desktops and docks, right now
+the Inkwell logo looks smaller than the rest of the other apps' logos"; of the live preview that showed it beside the other apps'
+icons: "I approve of the Inkwell logo".
+
+WHAT CHANGED
+------------
+1. The icons, each keeping its own seal and colours, its visible edge laid again to fill more of its square (its faint shadow with it):
+   - the Mac (Inkwell-Mac/ and "Build on this Mac (Python)/": inkwell.icns, inkwell.png): the seal 96 of every 100 points tall, as
+     Carpe Diem's (it was 85; the icon had been baked through QuickLook, which leaves a wide margin);
+   - Windows (Inkwell-Windows/inkwell.ico, inkwell.png) and the Fire tablet (app/src/main/res/mipmap-*/ic_launcher.png): 97 of every
+     100 (they were 93 to 95).
+2. The version, as 7.57 set it: the page's head mark and const BUILD 7.58 (I IANUARII MMXXVII); the page's own fingerprint written again
+   over the finished page (PAGE_SHA fda13126d41f2918...); LAUNCHER_BUILD 7.58 (Mac and Windows); versionName 7.58 and versionCode
+   75800 + the run (Fire tablet); the front pages and read-me files say what is new.
+
+CHECKED HERE
+------------
+The 7.58 page served over http in Chromium: build 7.58, v7.58 in the header, its fingerprint read back as the author's, no page error.
+Each new icon measured: nothing touches its square's edge. Not checked here: the builds themselves (they run on this push).
+
+NOT DONE YET
+------------
+- The Mac app's own "make the seal the icon" (the Guide's icon refresh) still bakes the seal through QuickLook, which leaves a wide margin:
+  used, it would stage a smaller icon again for the next local build. It could not be tested here (QuickLook runs only on a Mac).
+- iPhone and iPad, and the web app, stay 7.53, as the 7.57 notes say.
